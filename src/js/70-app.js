@@ -194,6 +194,9 @@ async function init() {
   $("showSequenceMarks").addEventListener("change", e => applyShowSequenceMarks(e.target.checked));
   $("showHandMovement").addEventListener("change", e => applyShowHandMovement(e.target.checked));
   $("showJudgementAreas").addEventListener("change", e => applyShowJudgementAreas(e.target.checked));
+  $("danmakuHeightNum").addEventListener("change", e => applyDanmakuHeight(e.target.value));
+  $("danmakuDurationNum").addEventListener("change", e => applyDanmakuDuration(e.target.value));
+  $("danmakuSideWidthNum").addEventListener("change", e => applyDanmakuSideWidth(e.target.value));
   for (const [key, meta] of Object.entries(HAND_BOUNCE_FIELDS)) {
     $(meta.id).addEventListener("change", e => setHandBounceValue(key, e.target.value));
   }
@@ -250,6 +253,7 @@ async function init() {
     else if (e.code === "ArrowLeft") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime - 1); }
     else if (e.code === "ArrowRight") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime + 1); }
   });
+  initDanmaku();
   requestAnimationFrame(tick);
 }
 init();

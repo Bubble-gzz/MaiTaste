@@ -30,6 +30,9 @@ function applyDifficulty() {
   const n = parseInt($("diff").value, 10);
   const ch = chartData.charts[n]; if (!ch) return;
   chartNotes = parseNotes(ch.body);
+  patternEvents = recognizeChartPatterns(chartNotes);
+  patternTriggerTime = chartTime;
+  if (typeof clearDanmaku === "function") clearDanmaku();
   for (const rec of reviewParts) for (const nt of rec.notes) nt._reviewRec = rec;
   selectedParts.clear();
   if (typeof updateMergeButton === "function") updateMergeButton();
@@ -71,6 +74,7 @@ function syncAudioStart() {
 }
 function setTime(t, seekAudio = true) {
   chartTime = clamp(t, -INTRO_DURATION, maxT);
+  patternTriggerTime = chartTime;
   lastSfxTime = chartTime;
   audioActive = false;
   if (audioReady && seekAudio) {
@@ -87,6 +91,7 @@ function setPlaying(p) {
   if (playing) {
     lastNow = performance.now();
     lastSfxTime = chartTime - 1e-4;
+    patternTriggerTime = chartTime;
     audioActive = false;
     if (audioReady) syncAudioStart();
   } else {
@@ -115,6 +120,14 @@ function tick(now) {
     } else {
       lastSfxTime = chartTime;
     }
+    if (chartTime >= patternTriggerTime) {
+      for (const ev of patternEvents) {
+        if (ev.t > patternTriggerTime && ev.t <= chartTime) {
+          if (typeof pushDanmaku === "function") pushDanmaku(ev.text);
+        }
+      }
+    }
+    patternTriggerTime = chartTime;
     $("seek").value = String(chartTime);
     updateTimeLabel(chartTime);
   }

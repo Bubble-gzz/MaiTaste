@@ -248,6 +248,9 @@ function collectConfig() {
   cfg.wheelForward = wheelForward;
   cfg.handIconSizePct = handIconSizePct;
   cfg.handIconTint = handIconTint;
+  cfg.danmakuHeightPx = danmakuHeightPx;
+  cfg.danmakuDurationMs = danmakuDurationMs;
+  cfg.danmakuSideWidthPx = danmakuSideWidthPx;
   for (const k of Object.values(SECTION_KEYS)) cfg[k] = !!sectionOpen[k];
   if (handIcons[1].fileName) cfg.leftHandIconFile = handIcons[1].fileName;
   else delete cfg.leftHandIconFile;
@@ -336,6 +339,12 @@ function applyConfig(cfg) {
   const iconSize = configNumber(cfg, ["handIconSizePct", "handIconSize"]);
   if (iconSize !== undefined) applyHandIconSize(iconSize);
   if (typeof cfg.handIconTint === "boolean") applyHandIconTint(cfg.handIconTint);
+  const danmakuHeight = configNumber(cfg, ["danmakuHeightPx", "danmakuHeight"]);
+  if (danmakuHeight !== undefined) applyDanmakuHeight(danmakuHeight);
+  const danmakuDuration = configNumber(cfg, ["danmakuDurationMs", "danmakuDuration"]);
+  if (danmakuDuration !== undefined) applyDanmakuDuration(danmakuDuration);
+  const danmakuSideWidth = configNumber(cfg, ["danmakuSideWidthPx", "danmakuSideWidth"]);
+  if (danmakuSideWidth !== undefined) applyDanmakuSideWidth(danmakuSideWidth);
   let bounceChanged = false;
   for (const [key, meta] of Object.entries(HAND_BOUNCE_FIELDS)) {
     const value = configNumber(cfg, [meta.id]);

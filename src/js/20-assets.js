@@ -134,6 +134,8 @@ async function loadAssets() {
 // ---------- runtime data ----------
 let chartText = "", chartInfo = null, chartNotes = [], slides = [], wifiNotes = [], noteDrawOrder = [], events = [], eventTimes = [], comboTimes = [], sfxEvents = [], sfxTimes = [], reviewParts = [], projectDir = null, lastDirHandle = null;
 let selectedParts = new Set();
+let patternEvents = [];
+let patternTriggerTime = 0;
 let firstSec = 0, maxT = 1, chartTime = 0, playing = false, lastNow = 0, lastSfxTime = 0;
 let audioDelayMs = 85, audioActive = false, handMode = true;
 const HAND_COLORS = { 1: "#1fff75", 2: "#f92fa5" };
