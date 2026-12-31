@@ -368,6 +368,35 @@ async function loadConfigFile(file) {
   }
 }
 
+async function reloadChartFromProject() {
+  if (!projectDir) {
+    showError("无法重新加载", "请先通过“打开谱面项目文件夹”选择谱面目录。");
+    return;
+  }
+  const previousTime = chartTime;
+  const previousDiff = $("diff").value;
+  const wasPlaying = playing;
+  if (wasPlaying) setPlaying(false);
+  try {
+    const files = new Map();
+    for await (const [name, handle] of projectDir.entries()) {
+      if (handle.kind === "file") files.set(name, handle);
+    }
+    const chartName = files.has("maidata(reviewed).txt") ? "maidata(reviewed).txt" : files.has("maidata.txt") ? "maidata.txt" : "";
+    if (!chartName) throw new Error("谱面目录中缺少 maidata.txt 或 maidata(reviewed).txt");
+    const text = await (await files.get(chartName).getFile()).text();
+    loadChartFromText(text, chartName);
+    if (previousDiff && chartData.charts[parseInt(previousDiff, 10)]) $("diff").value = previousDiff;
+    applyDifficulty();
+    chartTime = clamp(previousTime, -INTRO_DURATION, maxT);
+    setTime(chartTime);
+  } catch (e) {
+    showError("重新加载谱面失败", (e && e.message) || String(e));
+  } finally {
+    if (wasPlaying) setPlaying(true);
+  }
+}
+
 async function loadProjectDirectory(dir) {
   const files = new Map();
   for await (const [name, handle] of dir.entries()) {

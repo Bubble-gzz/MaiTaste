@@ -135,6 +135,7 @@ async function init() {
   $("rightHandIconClear").addEventListener("click", () => clearHandIcon(2));
   $("wheelForward").addEventListener("change", e => applyWheelForward(e.target.value));
   $("openFolder").addEventListener("click", openProjectFolder);
+  $("reloadChart").addEventListener("click", reloadChartFromProject);
   $("exportReviewed").addEventListener("click", exportReviewed);
   $("errorClose").addEventListener("click", () => $("errorDialog").close());
   window.addEventListener("keydown", e => {
