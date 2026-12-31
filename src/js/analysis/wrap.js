@@ -8,9 +8,12 @@
 // - the relation flips from (A upstream, B downstream) to
 //   (B upstream, A downstream), or the reverse
 // - either hand becoming idle immediately resets the candidate state
+// - at the crossing moment, hand B must be busy: hitting a note, holding a
+//   hold, or moving along a slide path
 // Event time is the moment B crosses l.
 
 const WRAP_SAMPLE_HZ = 120;
+const WRAP_HIT_EPS = 0.01;
 let wrapEvents = [];
 let wrapShow = true;
 
@@ -52,6 +55,26 @@ function wrapHandStateAt(hand, t) {
   }
 
   return { active: false, holding: false, pos: null, target: null };
+}
+
+function wrapHandBusyAt(hand, t) {
+  const list = handTargetsDebug[hand] || [];
+
+  for (let i = 0; i < list.length; i++) {
+    const tg = list[i];
+    if (tg.arrival > t + WRAP_HIT_EPS) break;
+
+    if (tg.path) {
+      if (t >= tg.arrival - 1e-6 && t <= tg.endTime + 1e-6) return true;
+    } else if (tg.actionEnd > tg.arrival + 1e-6 &&
+               t >= tg.arrival - 1e-6 && t <= tg.actionEnd + 1e-6) {
+      return true;
+    }
+
+    if (Math.abs(tg.arrival - t) <= WRAP_HIT_EPS) return true;
+  }
+
+  return false;
 }
 
 function wrapRelationAt(aPos, bPos) {
@@ -181,7 +204,9 @@ function buildWrapEvents() {
         lastRelation = current.relation;
         pendingFlip = null;
       } else if (current.relation !== lastRelation) {
-        if (pendingFlip) {
+        // B must be actively hitting/holding/sliding at the crossing instant;
+        // merely being within one beat of its last hit is not enough.
+        if (pendingFlip && wrapHandBusyAt(2, pendingFlip.time)) {
           wrapEvents.push({
             t: pendingFlip.time,
             direction: pendingFlip.direction,
