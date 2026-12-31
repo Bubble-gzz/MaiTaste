@@ -6,6 +6,7 @@ reference/
 
 # Runtime configuration and generated files
 config.json
+todo.md
 hand_icon_left.*
 hand_icon_right.*
 *.log
