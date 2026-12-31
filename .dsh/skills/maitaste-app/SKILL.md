@@ -113,4 +113,4 @@ MaiTaste 是一个直接用浏览器打开的 maimai/simai 谱面预览与手序
 - probe 脚本通常在 `.local/work/`；截图和视频输出在 `.local/`。
 - 不需要为了确认刚完成的改动而反复渲染；用户会验收，除非用户明确要求验证。
 
-手部细节见 `maitaste-hand`，评阅格式见 `maitaste-review`，simai 几何见 `simai-chart`。
+手部细节见 `maitaste-hand`，评阅格式见 `maitaste-review`，simai 几何见 `simai-chart`，游戏规则（判定区、定数、计分等）见 `maimai-dx-rules`。

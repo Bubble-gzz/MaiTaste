@@ -7,7 +7,7 @@ description: Understand simai (maimai chart) syntax, parse maidata.txt, validate
 
 本 skill 固定本项目对 simai 和 Slide 绘制的理解，避免每次重新推导。
 
-MaiTaste 网页源码、资源路径和可视化行为见 `maitaste-app`；手部动画和手标记见 `maitaste-hand`；评阅格式见 `maitaste-review`。
+MaiTaste 网页源码、资源路径和可视化行为见 `maitaste-app`；手部动画和手标记见 `maitaste-hand`；评阅格式见 `maitaste-review`；判定区、定数、计分等游戏规则见 `maimai-dx-rules`。
 
 ## 先读哪些文件
 
