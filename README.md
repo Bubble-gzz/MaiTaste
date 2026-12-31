@@ -15,6 +15,7 @@ MaiTaste 是一个面向 maimai DX 谱面的赏析、分析与辅助创作工具
 - 左右手手序标记与 `LR` 双手标记
 - 手部位置、手部朝向、拖尾、同键位抬手和 Slide 轨道跟踪
 - 评阅结果写回 `maidata(reviewed).txt`
+- 进度条分段与段落标题/颜色编辑（T 键或分段按钮切分，随评阅信息保存在 `maidata(reviewed).txt`）
 - 页面设置自动保存到谱面目录的 `config.json`
 
 ## 长期方向

@@ -246,11 +246,22 @@ function collectConfig() {
   cfg.handDisplay = handDisplay;
   cfg.handMoveLeadMs = Math.round(handMoveLead * 1000);
   cfg.wheelForward = wheelForward;
+  delete cfg.segments;
   cfg.handIconSizePct = handIconSizePct;
   cfg.handIconTint = handIconTint;
   cfg.danmakuHeightPx = danmakuHeightPx;
   cfg.danmakuDurationMs = danmakuDurationMs;
   cfg.danmakuSideWidthPx = danmakuSideWidthPx;
+  cfg.stagePopupFontPx = stagePopupCfg.fontSizePx;
+  cfg.stagePopupDurationMs = stagePopupCfg.durationMs;
+  cfg.stagePopupOffsetX = stagePopupCfg.offsetX;
+  cfg.stagePopupOffsetY = stagePopupCfg.offsetY;
+  cfg.stagePopupSpacingPx = stagePopupCfg.spacingPx;
+  cfg.stagePopupOpacity = stagePopupCfg.opacity;
+  cfg.stagePopupColorTop = stagePopupCfg.colorTop;
+  cfg.stagePopupColorMid = stagePopupCfg.colorMid;
+  cfg.stagePopupColorBottom = stagePopupCfg.colorBottom;
+  cfg.stagePopupGlowColor = stagePopupCfg.glowColor;
   for (const k of Object.values(SECTION_KEYS)) cfg[k] = !!sectionOpen[k];
   if (handIcons[1].fileName) cfg.leftHandIconFile = handIcons[1].fileName;
   else delete cfg.leftHandIconFile;
@@ -345,6 +356,27 @@ function applyConfig(cfg) {
   if (danmakuDuration !== undefined) applyDanmakuDuration(danmakuDuration);
   const danmakuSideWidth = configNumber(cfg, ["danmakuSideWidthPx", "danmakuSideWidth"]);
   if (danmakuSideWidth !== undefined) applyDanmakuSideWidth(danmakuSideWidth);
+  const popupNumbers = {
+    fontSizePx: ["stagePopupFontPx"],
+    durationMs: ["stagePopupDurationMs"],
+    offsetX: ["stagePopupOffsetX"],
+    offsetY: ["stagePopupOffsetY"],
+    spacingPx: ["stagePopupSpacingPx"],
+    opacity: ["stagePopupOpacity"]
+  };
+  for (const [key, keys] of Object.entries(popupNumbers)) {
+    const value = configNumber(cfg, keys);
+    if (value !== undefined) applyStagePopupNumber(key, value);
+  }
+  const popupColors = {
+    colorTop: "stagePopupColorTop",
+    colorMid: "stagePopupColorMid",
+    colorBottom: "stagePopupColorBottom",
+    glowColor: "stagePopupGlowColor"
+  };
+  for (const [key, cfgKey] of Object.entries(popupColors)) {
+    if (typeof cfg[cfgKey] === "string") applyStagePopupColor(key, cfg[cfgKey]);
+  }
   let bounceChanged = false;
   for (const [key, meta] of Object.entries(HAND_BOUNCE_FIELDS)) {
     const value = configNumber(cfg, [meta.id]);
@@ -373,9 +405,8 @@ async function loadConfigFile(file) {
     const cfg = JSON.parse(await file.text());
     loadedConfig = cfg;
     applyConfig(cfg);
-    statusEl.textContent = "配置已加载：" + file.name;
   } catch (e) {
-    statusEl.textContent = "配置读取失败：" + e.message;
+    console.error("配置读取失败：", e);
   }
 }
 

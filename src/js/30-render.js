@@ -270,6 +270,80 @@ function polyTangentAngle(pts, cum, d) {
   return Math.atan2(b[1] - a[1], b[0] - a[0]);
 }
 
+// ---------- main-stage combo-like popups ----------
+function triggerStagePopup(text) {
+  stagePopups.push({ text: String(text), born: performance.now() });
+}
+function applyStagePopupNumber(key, value) {
+  const meta = STAGE_POPUP_NUMBER_FIELDS[key];
+  if (!meta) return;
+  const n = clamp(Number(value), meta.min, meta.max);
+  if (!Number.isFinite(n)) return;
+  stagePopupCfg[key] = n;
+  const input = $(meta.id);
+  if (input) input.value = String(n);
+  scheduleConfigSave();
+}
+function applyStagePopupColor(key, value) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(String(value))) return;
+  stagePopupCfg[key] = String(value);
+  const input = $(STAGE_POPUP_COLOR_FIELDS[key]);
+  if (input) input.value = String(value);
+  scheduleConfigSave();
+}
+function drawStagePopups() {
+  if (!stagePopups.length) return;
+  const now = performance.now();
+  const dt = Math.min(0.1, Math.max(0, (now - stagePopupLastFrame) / 1000));
+  stagePopupLastFrame = now;
+  const cfg = stagePopupCfg;
+  const DUR = Math.max(100, cfg.durationMs);
+  const x = CX + cfg.offsetX;
+  const baseY = CY + cfg.offsetY;
+  const spacing = cfg.spacingPx;
+  const k = 1 - Math.exp(-dt * 16);
+  let order = 0;
+  for (let i = stagePopups.length - 1; i >= 0; i--) {
+    const p = stagePopups[i];
+    const age = now - p.born;
+    if (age >= DUR) { stagePopups.splice(i, 1); continue; }
+    const targetY = baseY - order * spacing;
+    if (p.y === undefined) p.y = targetY;
+    p.y += (targetY - p.y) * k;
+    if (Math.abs(targetY - p.y) < 0.05) p.y = targetY;
+    order++;
+    const t = age / DUR;
+    let scale = 1;
+    if (t < 0.3) {
+      const q = t / 0.3, c1 = 2.4, c3 = c1 + 1;
+      scale = 0.45 + 0.55 * (1 + c3 * Math.pow(q - 1, 3) + c1 * Math.pow(q - 1, 2));
+    }
+    const alpha = (t < 0.08 ? t / 0.08 : Math.min(1, (1 - t) / 0.4));
+    const a = Math.max(0, Math.min(1, alpha)) * cfg.opacity;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(x, p.y);
+    const px = Math.round(cfg.fontSizePx * scale);
+    ctx.font = `900 ${px}px "Bahnschrift", "Arial Black", "Microsoft YaHei", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.shadowColor = cfg.glowColor;
+    ctx.shadowBlur = 24;
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = cfg.strokeColor;
+    ctx.strokeText(p.text, 0, 0);
+    ctx.shadowBlur = 0;
+    const grad = ctx.createLinearGradient(0, -px * 0.55, 0, px * 0.55);
+    grad.addColorStop(0, cfg.colorTop);
+    grad.addColorStop(0.45, cfg.colorMid);
+    grad.addColorStop(1, cfg.colorBottom);
+    ctx.fillStyle = grad;
+    ctx.fillText(p.text, 0, 0);
+    ctx.restore();
+  }
+}
+
 // ---------- drawing ----------
 function drawEffects(t) {
   const lo = lowerBound(eventTimes, t - 0.6), hi = upperBound(eventTimes, t);
@@ -558,6 +632,7 @@ function draw(t) {
   drawEffects(t);
   if (handDisplay === "mini") drawHandMini(t);
   else { $("handMini").style.display = "none"; drawHandsMain(t); }
+  drawStagePopups();
   updateTimeLabel(t);
 }
 function drawHoldNote(t, nt) {

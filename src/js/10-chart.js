@@ -133,7 +133,7 @@ function polyAt(pts, cum, d) {
 function parseMaidata(text) {
   const lines = text.split(/\r?\n/);
   const charts = {}, levels = {}, designers = {};
-  let title = "", artist = "", first = 0, curN = null, buf = [];
+  let title = "", artist = "", first = 0, curN = null, buf = [], segmentData = null;
   const flush = () => {
     if (curN !== null) { charts[curN] = { body: buf.join("\n"), lv: levels[curN] ?? "", des: designers[curN] ?? "" }; curN = null; buf = []; }
   };
@@ -151,12 +151,15 @@ function parseMaidata(text) {
       if (k === "title") title = v;
       else if (k === "artist") artist = v;
       else if (k === "first") first = parseFloat(v) || 0;
+      else if (k === "segments") {
+        try { const arr = JSON.parse(v); if (Array.isArray(arr)) segmentData = arr; } catch (e) { /* 忽略非法分段数据 */ }
+      }
       else if (k.startsWith("lv_")) levels[parseInt(k.slice(3), 10)] = v;
       else if (k.startsWith("des_")) designers[parseInt(k.slice(4), 10)] = v;
     }
   }
   flush();
-  return { title, artist, first, charts };
+  return { title, artist, first, charts, segments: segmentData };
 }
 
 function parseDur(dur, bpm) {

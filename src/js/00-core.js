@@ -33,7 +33,6 @@ const DIFF_NAMES = {1: "Basic", 2: "Basic", 3: "Advanced", 4: "Expert", 5: "Mast
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage");
 const ctx = canvas.getContext("2d");
-const statusEl = $("status"), metaEl = $("meta");
 
 function clamp(x, a = 0, b = 1) { return Math.max(a, Math.min(b, x)); }
 function wrap(n) { return ((n - 1) % 8 + 8) % 8 + 1; }

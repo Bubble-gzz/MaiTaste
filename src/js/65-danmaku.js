@@ -33,6 +33,7 @@ function layoutDanmakuTargets() {
 
 function pushDanmaku(text) {
   const area = $("danmakuArea");
+  if (typeof triggerStagePopup === "function") triggerStagePopup(text);
   if (!area) return;
   const el = document.createElement("div");
   el.className = "danmakuItem";
@@ -53,6 +54,7 @@ function clearDanmaku() {
   const area = $("danmakuArea");
   if (area) area.innerHTML = "";
   danmakuItems = [];
+  if (Array.isArray(stagePopups)) stagePopups.length = 0;
 }
 
 function danmakuTick(now) {

@@ -32,7 +32,10 @@ README 的 `项目定位 / 长期方向` 是面向用户的概述；具体实现
   - `src/js/00-core.js`
   - `src/js/10-chart.js`
   - `src/js/20-assets.js`
-  - `src/js/25-patterns.js`：配置识别（纯数据计算）
+  - `src/js/25-patterns.js`：配置识别核心与注册表（纯数据计算）
+  - `src/js/patterns/interaction.js`：交互识别
+  - `src/js/patterns/sweep.js`：双扫识别
+  - `src/js/patterns/bullet.js`：子弹识别
   - `src/js/30-render.js`
   - `src/js/40-hand.js`
   - `src/js/50-runtime.js`
@@ -82,7 +85,9 @@ README 的 `项目定位 / 长期方向` 是面向用户的概述；具体实现
 - 判定区按 A/B/C/D/E 绘制，`showJudgementAreas` 控制显示；手进入某区时点亮。
 - 关闭手序标记不影响音符本体；关闭手移动会隐藏手与拖尾。
 - 未同时开启「总开关」和「显示手序标记」时进入选择模式：点击 note 切换选中状态（Slide 整条为一体），可多选；至少选中一个时顶部出现合并按钮，回车或点击打开弹窗，填写 simai、标签和是否记录 BPM 后，以 `.maiconf` 文件保存到谱面目录下的 `配置/` 子目录。
-- 播放时，当前难度识别出的配置会以弹幕形式叠加显示在谱面画面右侧；新弹幕鹅黄色高亮并弹出，随后淡回普通样式；所有弹幕会缓慢上移，新弹幕也会把旧弹幕向上顶，出界或达到停留时长后淡出。弹幕区高度、停留时长和弹幕区宽度可在设置中调整（宽度也可拖动左边缘）并写入配置。
+- 右侧另有「调试」栏，按可折叠分组放置暂不面向最终用户的调试参数：主画面提示、弹幕区、星星与 Slide、抬手动画。
+- 播放时，当前难度识别出的配置会以弹幕形式叠加显示在谱面画面右侧；新弹幕生成的同时，谱面主画面会从下往上弹出半透明的大字提示并淡出（类似 combo 提示）；新弹幕鹅黄色高亮并弹出，随后淡回普通样式；所有弹幕会缓慢上移，新弹幕也会把旧弹幕向上顶，出界或达到停留时长后淡出。弹幕区高度、停留时长和弹幕区宽度可在设置中调整（宽度也可拖动左边缘）并写入配置。
+- 进度条支持分段：每段可设标题和颜色，悬停高亮并显示标题气泡；`T` 或分段按钮在当前时间切分（左段保留母段，右段标题为空、使用默认色）；主画面顶部段落标题可点击编辑，空标题以歌曲名作为占位。分段作为评阅信息保存在 `maidata(reviewed).txt` 的 `&segments=` 行（JSON 数组，含 `start`、`title`、`color`），随“保存 maidata(reviewed).txt 到谱面目录”一起写出；不存入 `config.json`。
 - 设置变化自动写回当前项目的 `config.json`（约 300ms 防抖）。
 - 保存评阅版成功后显示 toast、禁用按钮；再次修改或切换难度后重新启用。
 - Touch Hold 的 riser 音效在结束时停止，并播放结束 answer 音效。
@@ -124,6 +129,16 @@ README 的 `项目定位 / 长期方向` 是面向用户的概述；具体实现
   "danmakuHeightPx": 420,
   "danmakuDurationMs": 4000,
   "danmakuSideWidthPx": 260,
+  "stagePopupFontPx": 64,
+  "stagePopupDurationMs": 800,
+  "stagePopupOffsetX": 460,
+  "stagePopupOffsetY": -240,
+  "stagePopupSpacingPx": 68,
+  "stagePopupOpacity": 0.78,
+  "stagePopupColorTop": "#ffffff",
+  "stagePopupColorMid": "#ffe36a",
+  "stagePopupColorBottom": "#ff9d2e",
+  "stagePopupGlowColor": "#ffaa28",
   "settingsOpen": true,
   "markOpen": true,
   "seqMarksOpen": false,

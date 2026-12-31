@@ -18,6 +18,28 @@ window.__simaiPreview = {
 };
 
 let mergeTags = [];
+let noteJumpAnim = 0;
+function cancelNoteJump() {
+  if (noteJumpAnim) { cancelAnimationFrame(noteJumpAnim); noteJumpAnim = 0; }
+}
+function animateSeekTo(target, duration = 220) {
+  cancelNoteJump();
+  const start = chartTime;
+  if (Math.abs(target - start) < 1e-4) { setTime(target); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / duration);
+    const e = 1 - Math.pow(1 - p, 3);
+    if (p < 1) {
+      setTime(start + (target - start) * e, false);
+      noteJumpAnim = requestAnimationFrame(step);
+    } else {
+      noteJumpAnim = 0;
+      setTime(target, true);
+    }
+  };
+  noteJumpAnim = requestAnimationFrame(step);
+}
 function isMarkMode() { return handMode && showSequenceMarks; }
 function updateMergeButton() {
   const btn = $("mergeSelected");
@@ -104,9 +126,8 @@ async function saveMergeDialog() {
 }
 
 async function init() {
-  statusEl.textContent = "加载皮肤素材…";
   $("play").disabled = true;
-  try { await loadAssets(); } catch (e) { statusEl.textContent = "素材加载失败：" + e.message; console.error(e); return; }
+  try { await loadAssets(); } catch (e) { console.error(e); return; }
   preloadSfx();
   handIcons[1].img = IMG.glove_left || null;
   handIcons[2].img = IMG.glove_right || null;
@@ -114,10 +135,43 @@ async function init() {
   drawHandIconPreview(1); drawHandIconPreview(2);
   $("stage").style.cursor = "pointer";
   $("play").disabled = false;
-  statusEl.textContent = "就绪：打开谱面项目文件夹";
   loadLastProjectDir().then(h => { if (h) lastDirHandle = h; }).catch(() => {});
-  $("play").addEventListener("click", () => setPlaying(!playing));
-  $("seek").addEventListener("input", e => { if (playing) setPlaying(false); setTime(parseFloat(e.target.value)); });
+  $("play").addEventListener("click", () => { cancelNoteJump(); setPlaying(!playing); });
+  const seekBar = $("seekBar");
+  let seekDragging = false;
+  const seekTimeAt = (clientX) => {
+    const r = seekBar.getBoundingClientRect();
+    const ratio = clamp((clientX - r.left) / Math.max(r.width, 1), 0, 1);
+    return segmentMinTime() + ratio * (segmentMaxTime() - segmentMinTime());
+  };
+  seekBar.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || !chartData) return;
+    cancelNoteJump();
+    seekDragging = true;
+    seekBar.setPointerCapture(e.pointerId);
+    if (playing) setPlaying(false);
+    hideSeekTip();
+    setTime(seekTimeAt(e.clientX));
+  });
+  seekBar.addEventListener("pointermove", e => {
+    if (!chartData) return;
+    if (seekDragging) { setTime(seekTimeAt(e.clientX)); return; }
+    updateSeekTip(e.clientX);
+  });
+  const endSeekDrag = e => {
+    if (!seekDragging) return;
+    seekDragging = false;
+    if (seekBar.hasPointerCapture(e.pointerId)) seekBar.releasePointerCapture(e.pointerId);
+  };
+  seekBar.addEventListener("pointerup", endSeekDrag);
+  seekBar.addEventListener("pointercancel", endSeekDrag);
+  seekBar.addEventListener("pointerleave", () => { if (!seekDragging) hideSeekTip(); });
+  $("splitSegment").addEventListener("click", splitSegmentAtCurrentTime);
+  $("segmentDeleteCurrent").addEventListener("click", deleteCurrentSegment);
+  $("segmentTitle").addEventListener("click", openSegmentDialog);
+  $("segmentSave").addEventListener("click", saveSegmentDialog);
+  $("segmentDelete").addEventListener("click", deleteSegmentFromDialog);
+  $("segmentCancel").addEventListener("click", () => $("segmentDialog").close());
   $("diff").addEventListener("change", () => { setPlaying(false); chartTime = -INTRO_DURATION; applyDifficulty(); setTime(chartTime); });
   $("handMode").addEventListener("change", e => {
     handMode = e.target.checked;
@@ -164,6 +218,7 @@ async function init() {
   $("stage").addEventListener("wheel", e => {
     if (!e.deltaY) return;
     e.preventDefault();
+    cancelNoteJump();
     if (playing) setPlaying(false);
     // 滚轮方向可在“设置”中选择；每格约 0.1 秒
     const forward = wheelForward === "up" ? e.deltaY < 0 : e.deltaY > 0;
@@ -197,6 +252,22 @@ async function init() {
   $("danmakuHeightNum").addEventListener("change", e => applyDanmakuHeight(e.target.value));
   $("danmakuDurationNum").addEventListener("change", e => applyDanmakuDuration(e.target.value));
   $("danmakuSideWidthNum").addEventListener("change", e => applyDanmakuSideWidth(e.target.value));
+  for (const [key, meta] of Object.entries(STAGE_POPUP_NUMBER_FIELDS)) {
+    $(meta.id).addEventListener("change", e => applyStagePopupNumber(key, e.target.value));
+  }
+  for (const [key, id] of Object.entries(STAGE_POPUP_COLOR_FIELDS)) {
+    $(id).addEventListener("input", e => applyStagePopupColor(key, e.target.value));
+  }
+  const bindDebugToggle = (bodyId, toggleId) => {
+    $(toggleId).addEventListener("click", () => {
+      const open = $(bodyId).classList.contains("collapsed");
+      setSectionOpen(bodyId, toggleId, open);
+    });
+  };
+  bindDebugToggle("debugStagePopupBody", "debugStagePopupToggle");
+  bindDebugToggle("debugDanmakuBody", "debugDanmakuToggle");
+  bindDebugToggle("debugStarSlideBody", "debugStarSlideToggle");
+  bindDebugToggle("debugBounceBody", "debugBounceToggle");
   for (const [key, meta] of Object.entries(HAND_BOUNCE_FIELDS)) {
     $(meta.id).addEventListener("change", e => setHandBounceValue(key, e.target.value));
   }
@@ -249,9 +320,20 @@ async function init() {
       if (selectedParts.size) { e.preventDefault(); clearSelection(); return; }
     }
     if (editing) return;
-    if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
-    else if (e.code === "ArrowLeft") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime - 1); }
-    else if (e.code === "ArrowRight") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime + 1); }
+    if (e.code === "KeyT") { e.preventDefault(); splitSegmentAtCurrentTime(); }
+    else if (e.code === "Space") { e.preventDefault(); cancelNoteJump(); setPlaying(!playing); }
+    else if (e.code === "ArrowLeft") { e.preventDefault(); cancelNoteJump(); if (playing) setPlaying(false); setTime(chartTime - 1); }
+    else if (e.code === "ArrowRight") { e.preventDefault(); cancelNoteJump(); if (playing) setPlaying(false); setTime(chartTime + 1); }
+    else if (e.code === "KeyA") {
+      e.preventDefault();
+      const i = lowerBound(comboTimes, chartTime - 1e-6) - 1;
+      if (i >= 0) { if (playing) setPlaying(false); animateSeekTo(comboTimes[i]); }
+    }
+    else if (e.code === "KeyD") {
+      e.preventDefault();
+      const i = upperBound(comboTimes, chartTime + 1e-6);
+      if (i < comboTimes.length) { if (playing) setPlaying(false); animateSeekTo(comboTimes[i]); }
+    }
   });
   initDanmaku();
   requestAnimationFrame(tick);

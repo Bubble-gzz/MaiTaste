@@ -2,6 +2,183 @@
 
 // ---------- UI / loading ----------
 let chartData = null;
+
+// ---------- segments ----------
+const SEGMENT_COLORS = ["#4ea1ff", "#ffb84d", "#6ee7a8", "#ff6b9d", "#b58cff", "#ffd84a"];
+let segments = [];
+function validSegmentColor(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c)) ? String(c) : ""; }
+function segmentMinTime() { return -INTRO_DURATION; }
+function segmentMaxTime() { return Math.max(maxT, segmentMinTime() + 0.001); }
+function normalizeSegments() {
+  const min = segmentMinTime(), max = segmentMaxTime();
+  const src = Array.isArray(segments) ? segments : [];
+  const items = [];
+  for (const s of src) {
+    if (!s || typeof s !== "object") continue;
+    const start = Number(s.start);
+    if (!Number.isFinite(start)) continue;
+    if (start >= max - 1e-6) continue;
+    items.push({
+      start,
+      title: typeof s.title === "string" ? s.title : "",
+      color: validSegmentColor(s.color) || SEGMENT_COLORS[0]
+    });
+  }
+  items.sort((a, b) => a.start - b.start);
+  const base = items.length ? items[0] : { title: "", color: SEGMENT_COLORS[0] };
+  const out = [{ start: min, title: base.title, color: base.color }];
+  for (let i = 1; i < items.length; i++) {
+    const s = items[i];
+    if (s.start > min + 1e-6 && s.start - out[out.length - 1].start > 1e-6) out.push(s);
+  }
+  segments = out;
+}
+function resetSegments() {
+  segments = [{ start: segmentMinTime(), title: "", color: SEGMENT_COLORS[0] }];
+  normalizeSegments();
+  renderSeekSegments();
+  updateSeekUI();
+}
+function renderSeekSegments() {
+  const box = $("seekSegments");
+  if (!box) return;
+  box.innerHTML = "";
+  const max = segmentMaxTime();
+  segments.forEach((seg, idx) => {
+    const end = idx + 1 < segments.length ? segments[idx + 1].start : max;
+    const el = document.createElement("div");
+    el.className = "seekSeg";
+    el.style.flex = `${Math.max(end - seg.start, 0)} 0 0`;
+    el.style.setProperty("--seg-color", seg.color);
+    const fill = document.createElement("div");
+    fill.className = "segFill";
+    el.appendChild(fill);
+    box.appendChild(el);
+  });
+  const delBtn = $("segmentDeleteCurrent");
+  if (delBtn) delBtn.hidden = segments.length <= 1;
+}
+function currentSegmentIndex(t) {
+  let idx = 0;
+  for (let i = 0; i < segments.length; i++) {
+    if (segments[i].start <= t + 1e-6) idx = i;
+    else break;
+  }
+  return idx;
+}
+function updateSeekUI(t = chartTime) {
+  if (!segments.length) return;
+  const els = $("seekSegments").children;
+  const max = segmentMaxTime();
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const end = i + 1 < segments.length ? segments[i + 1].start : max;
+    const el = els[i];
+    if (!el) continue;
+    const p = clamp((t - seg.start) / Math.max(end - seg.start, 1e-6), 0, 1);
+    const fill = el.firstElementChild;
+    if (fill) fill.style.width = `${p * 100}%`;
+  }
+  const seg = segments[currentSegmentIndex(t)];
+  const titleEl = $("segmentTitle"), textEl = $("segmentTitleText");
+  if (titleEl && textEl) {
+    const title = seg ? seg.title : "";
+    const song = (chartData && chartData.title) || "";
+    textEl.textContent = title || song || "未命名段落";
+    textEl.classList.toggle("placeholder", !title);
+    titleEl.style.borderColor = seg ? seg.color : "#3a435b";
+  }
+}
+function updateSeekTip(clientX) {
+  const bar = $("seekBar"), tip = $("seekTip");
+  if (!bar || !tip) return;
+  if (!segments.length) { tip.classList.remove("show"); return; }
+  const r = bar.getBoundingClientRect();
+  const ratio = clamp((clientX - r.left) / Math.max(r.width, 1), 0, 1);
+  const t = segmentMinTime() + ratio * (segmentMaxTime() - segmentMinTime());
+  const seg = segments[currentSegmentIndex(t)];
+  tip.textContent = seg.title || (chartData && chartData.title) || "未命名段落";
+  tip.style.left = `${clamp(clientX - r.left, 0, r.width)}px`;
+  tip.classList.add("show");
+}
+function hideSeekTip() {
+  const tip = $("seekTip");
+  if (tip) tip.classList.remove("show");
+}
+function openSegmentDialog() {
+  if (!chartData || !segments.length) return;
+  const seg = segments[currentSegmentIndex(chartTime)];
+  if (!seg) return;
+  const dlg = $("segmentDialog");
+  dlg.dataset.start = String(seg.start);
+  const input = $("segmentTitleInput");
+  input.value = seg.title;
+  input.placeholder = (chartData && chartData.title) || "";
+  $("segmentColorInput").value = validSegmentColor(seg.color) || SEGMENT_COLORS[0];
+  $("segmentDelete").hidden = segments.length <= 1;
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  input.focus();
+  input.select();
+}
+function saveSegmentDialog() {
+  const dlg = $("segmentDialog");
+  const start = Number(dlg.dataset.start);
+  const seg = segments.find(s => Math.abs(s.start - start) < 1e-6);
+  if (seg) {
+    seg.title = $("segmentTitleInput").value.trim();
+    seg.color = validSegmentColor($("segmentColorInput").value) || seg.color;
+    renderSeekSegments();
+    updateSeekUI();
+    markReviewedDirty();
+  }
+  dlg.close();
+}
+function deleteCurrentSegment() {
+  if (!chartData || segments.length <= 1) return;
+  const idx = currentSegmentIndex(chartTime);
+  segments.splice(idx, 1);
+  normalizeSegments();
+  renderSeekSegments();
+  updateSeekUI();
+  markReviewedDirty();
+}
+function deleteSegmentFromDialog() {
+  const dlg = $("segmentDialog");
+  if (segments.length <= 1) { dlg.close(); return; }
+  const start = Number(dlg.dataset.start);
+  const idx = segments.findIndex(s => Math.abs(s.start - start) < 1e-6);
+  if (idx >= 0) {
+    segments.splice(idx, 1);
+    normalizeSegments();
+    renderSeekSegments();
+    updateSeekUI();
+    markReviewedDirty();
+  }
+  dlg.close();
+}
+function splitSegmentAtCurrentTime() {
+  if (!chartData || !segments.length) return;
+  const min = segmentMinTime(), max = segmentMaxTime();
+  if (chartTime <= min + 0.05 || chartTime >= max - 0.05) return;
+  const idx = currentSegmentIndex(chartTime);
+  if (Math.abs(chartTime - segments[idx].start) < 0.05) return;
+  const mother = segments[idx];
+  let color = SEGMENT_COLORS[segments.length % SEGMENT_COLORS.length];
+  if (color === mother.color) color = SEGMENT_COLORS[(segments.length + 1) % SEGMENT_COLORS.length];
+  segments.splice(idx + 1, 0, { start: chartTime, title: "", color });
+  renderSeekSegments();
+  updateSeekUI();
+  markReviewedDirty();
+}
+function applySegmentsConfig(list) {
+  if (!Array.isArray(list)) return;
+  segments = list
+    .filter(s => s && typeof s === "object" && Number.isFinite(Number(s.start)))
+    .map(s => ({ start: Number(s.start), title: typeof s.title === "string" ? s.title : "", color: validSegmentColor(s.color) || SEGMENT_COLORS[0] }));
+  normalizeSegments();
+  renderSeekSegments();
+  updateSeekUI();
+}
 function populateDifficulties() {
   const sel = $("diff"); sel.innerHTML = "";
   const nums = Object.keys(chartData.charts).map(Number).sort((a, b) => a - b);
@@ -19,8 +196,16 @@ function loadChartFromText(text, name) {
   chartData = parseMaidata(chartText);
   firstSec = chartData.first || 0;
   populateDifficulties();
-  metaEl.textContent = `${chartData.title || name || "chart"}\n${chartData.artist || ""}\n&first = ${chartData.first}`;
+  $("songTitle").textContent = chartData.title || name || "chart";
+  $("songArtist").textContent = chartData.artist || "";
+  $("coverImg").src = bgUrl || new URL("../assets/default-bg.png", document.baseURI).href;
+  $("coverWrap").hidden = false;
+  $("diff").closest(".diffRow").hidden = false;
+  $("reloadChart").hidden = false;
+  $("segmentHeader").hidden = false;
   applyDifficulty();
+  if (Array.isArray(chartData.segments) && chartData.segments.length) applySegmentsConfig(chartData.segments);
+  else resetSegments();
   chartTime = -INTRO_DURATION;
   setTime(chartTime);
   if (!bgImg) loadDefaultBg();
@@ -43,8 +228,8 @@ function applyDifficulty() {
   const audioEnd = audioReady && Number.isFinite(audio.duration) ? audio.duration - firstSec : 0;
   maxT = Math.max(last + 2, audioEnd);
   chartTime = Math.min(chartTime, maxT);
-  const seek = $("seek"); seek.min = String(-INTRO_DURATION); seek.max = String(maxT); seek.value = String(chartTime);
-  statusEl.textContent = `${chartNotes.length} notes · ${last.toFixed(2)}s · first ${firstSec.toFixed(3)}s`;
+  normalizeSegments();
+  renderSeekSegments();
   updateTimeLabel(chartTime);
   draw(chartTime);
 }
@@ -57,7 +242,7 @@ function updateTimeLabel(t) {
   $("time").textContent = `${t.toFixed(3)} / ${maxT.toFixed(3)}`;
   const combo = upperBound(comboTimes, t + 1e-6);
   $("combo").textContent = `COMBO ${combo}`;
-  if (!playing) $("seek").value = String(t);
+  updateSeekUI(t);
 }
 function audioDelaySec() { return audioDelayMs / 1000; }
 function audioTargetTime() { return firstSec + chartTime - audioDelaySec(); }
@@ -69,7 +254,7 @@ function syncAudioStart() {
   const t = Math.min(target, Number.isFinite(audio.duration) ? audio.duration : target);
   if (Math.abs(audio.currentTime - t) > 0.06) audio.currentTime = t;
   audioActive = true;
-  audio.play().catch(err => { statusEl.textContent = "音频播放失败：" + err.message; });
+  audio.play().catch(err => { console.error("音频播放失败：", err); });
   return true;
 }
 function setTime(t, seekAudio = true) {
@@ -81,7 +266,6 @@ function setTime(t, seekAudio = true) {
     const target = firstSec + chartTime - audioDelaySec();
     audio.currentTime = Math.max(0, Math.min(target, Number.isFinite(audio.duration) ? audio.duration : target));
   }
-  $("seek").value = String(chartTime);
   updateTimeLabel(chartTime);
   draw(chartTime);
 }
@@ -128,7 +312,6 @@ function tick(now) {
       }
     }
     patternTriggerTime = chartTime;
-    $("seek").value = String(chartTime);
     updateTimeLabel(chartTime);
   }
   draw(chartTime);
@@ -144,13 +327,14 @@ async function loadAudioFile(file) {
   await new Promise((resolve, reject) => {
     audio.onloadedmetadata = () => resolve();
     audio.onerror = () => reject(new Error("audio decode failed"));
-  }).catch(err => { ok = false; statusEl.textContent = file.name + "：" + err.message; });
+  }).catch(err => { ok = false; console.error(file.name + "：", err); });
   audioReady = ok;
   if (chartData) { applyDifficulty(); setTime(chartTime); }
 }
 function loadBgFile(file) {
   if (bgUrl) URL.revokeObjectURL(bgUrl);
   bgUrl = URL.createObjectURL(file);
+  $("coverImg").src = bgUrl;
   return new Promise(resolve => {
     const im = new Image();
     im.onload = () => { setBgImage(im); resolve(); };
@@ -324,19 +508,33 @@ async function saveMergedConfig(data, baseName) {
 function buildReviewedText() {
   const n = parseInt($("diff").value, 10);
   const ch = chartData && chartData.charts ? chartData.charts[n] : null;
-  if (!ch || !chartText) return chartText || "";
-  const newBody = buildReviewedBody();
-  const header = `&inote_${n}=`;
-  const headerPos = chartText.indexOf(header);
-  if (headerPos >= 0) {
-    const bodyStart = headerPos + header.length;
-    if (chartText.slice(bodyStart, bodyStart + ch.body.length) === ch.body) {
-      return chartText.slice(0, bodyStart) + newBody + chartText.slice(bodyStart + ch.body.length);
+  let out = chartText || "";
+  if (ch && chartText) {
+    const newBody = buildReviewedBody();
+    const header = `&inote_${n}=`;
+    const headerPos = out.indexOf(header);
+    let replaced = false;
+    if (headerPos >= 0) {
+      const bodyStart = headerPos + header.length;
+      if (out.slice(bodyStart, bodyStart + ch.body.length) === ch.body) {
+        out = out.slice(0, bodyStart) + newBody + out.slice(bodyStart + ch.body.length);
+        replaced = true;
+      }
+    }
+    if (!replaced) {
+      const p = out.indexOf(ch.body);
+      if (p >= 0) out = out.slice(0, p) + newBody + out.slice(p + ch.body.length);
     }
   }
-  const p = chartText.indexOf(ch.body);
-  if (p >= 0) return chartText.slice(0, p) + newBody + chartText.slice(p + ch.body.length);
-  return chartText;
+  if (segments.length) {
+    const line = `&segments=${JSON.stringify(segments.map(s => ({ start: s.start, title: s.title || "", color: s.color })))}`;
+    if (/^&segments=.*$/m.test(out)) out = out.replace(/^&segments=.*$/m, () => line);
+    else {
+      const inote = out.search(/^&inote_\d+=/m);
+      out = inote >= 0 ? out.slice(0, inote) + line + "\n" + out.slice(inote) : line + "\n" + out;
+    }
+  }
+  return out;
 }
 function showError(title, message) {
   $("errorTitle").textContent = title;

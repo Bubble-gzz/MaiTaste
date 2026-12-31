@@ -136,6 +136,35 @@ let chartText = "", chartInfo = null, chartNotes = [], slides = [], wifiNotes = 
 let selectedParts = new Set();
 let patternEvents = [];
 let patternTriggerTime = 0;
+let stagePopups = [];
+let stagePopupLastFrame = 0;
+let stagePopupCfg = {
+  fontSizePx: 64,
+  durationMs: 800,
+  offsetX: 460,
+  offsetY: -240,
+  spacingPx: 68,
+  opacity: 0.78,
+  colorTop: "#ffffff",
+  colorMid: "#ffe36a",
+  colorBottom: "#ff9d2e",
+  glowColor: "#ffaa28",
+  strokeColor: "#1a1206"
+};
+const STAGE_POPUP_NUMBER_FIELDS = {
+  fontSizePx: { id: "stagePopupFontNum", min: 16, max: 200, step: 1 },
+  durationMs: { id: "stagePopupDurationNum", min: 200, max: 5000, step: 50 },
+  offsetX: { id: "stagePopupOffsetXNum", min: -900, max: 900, step: 10 },
+  offsetY: { id: "stagePopupOffsetYNum", min: -500, max: 500, step: 10 },
+  spacingPx: { id: "stagePopupSpacingNum", min: 10, max: 300, step: 2 },
+  opacity: { id: "stagePopupOpacityNum", min: 0.1, max: 1, step: 0.05 }
+};
+const STAGE_POPUP_COLOR_FIELDS = {
+  colorTop: "stagePopupColorTop",
+  colorMid: "stagePopupColorMid",
+  colorBottom: "stagePopupColorBottom",
+  glowColor: "stagePopupGlowColor"
+};
 let firstSec = 0, maxT = 1, chartTime = 0, playing = false, lastNow = 0, lastSfxTime = 0;
 let audioDelayMs = 85, audioActive = false, handMode = true;
 const HAND_COLORS = { 1: "#1fff75", 2: "#f92fa5" };
