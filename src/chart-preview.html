@@ -12,9 +12,6 @@
   #side { background: #11141d; border-right: 1px solid #262b3b; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   .hint { color: #8d96ad; font-size: 12px; line-height: 1.6; }
-  .wrapList { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
-  .wrapEvent { text-align: left; padding: 6px 8px; border: 1px solid #30374a; border-radius: 5px; background: #0a0d14; color: #c8cfdf; font-size: 12px; cursor: pointer; }
-  .wrapEvent:hover { background: #1b2130; }
   label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #c8cfdf; }
   .section { border-top: 1px solid #262b3b; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .sectionHead { display: flex; align-items: center; gap: 8px; }
@@ -234,19 +231,6 @@
         </div>
       </div>
     </div>
-    <div class="section">
-      <div class="sectionHead">
-        <span class="sectionTitle">绕手检测</span>
-        <label class="inlineSwitch" style="font-size:12px;flex:0 0 auto">
-          <input id="wrapShow" type="checkbox" checked> 画面标记
-        </label>
-        <button id="wrapToggle" class="sectionToggle" type="button">▾</button>
-      </div>
-      <div id="wrapBody" class="sectionBody">
-        <div id="wrapSummary" class="hint">加载谱面后分析</div>
-        <div id="wrapList" class="wrapList"></div>
-      </div>
-    </div>
     <div id="meta">尚未选择谱面</div>
     <div id="status"></div>
   </aside>
@@ -276,7 +260,6 @@
 <script src="js/20-assets.js"></script>
 <script src="js/30-render.js"></script>
 <script src="js/40-hand.js"></script>
-<script src="js/analysis/wrap.js"></script>
 <script src="js/50-runtime.js"></script>
 <script src="js/60-settings.js"></script>
 <script src="js/70-app.js"></script>

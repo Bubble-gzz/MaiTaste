@@ -14,8 +14,7 @@ window.__simaiPreview = {
   buildReviewedText,
   handPosAt,
   getHandTimelines: () => handTimelines,
-  getHandTargets: () => handTargetsDebug,
-  getWrapEvents: () => wrapEvents
+  getHandTargets: () => handTargetsDebug
 };
 
 async function init() {
@@ -105,15 +104,6 @@ async function init() {
   $("showSequenceMarks").addEventListener("change", e => applyShowSequenceMarks(e.target.checked));
   $("showHandMovement").addEventListener("change", e => applyShowHandMovement(e.target.checked));
   $("showJudgementAreas").addEventListener("change", e => applyShowJudgementAreas(e.target.checked));
-  $("wrapToggle").addEventListener("click", () => {
-    const open = $("wrapBody").classList.contains("collapsed");
-    $("wrapBody").classList.toggle("collapsed", !open);
-    $("wrapToggle").textContent = open ? "▾" : "▸";
-  });
-  $("wrapShow").addEventListener("change", e => {
-    wrapShow = e.target.checked;
-    draw(chartTime);
-  });
   for (const [key, meta] of Object.entries(HAND_BOUNCE_FIELDS)) {
     $(meta.id).addEventListener("change", e => setHandBounceValue(key, e.target.value));
   }
