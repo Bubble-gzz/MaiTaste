@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simai Chart Preview</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #090a0f; color: #e9ecf5; font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  #app { display: grid; grid-template-columns: 330px 1fr; min-height: 100vh; }
+  #side { background: #11141d; border-right: 1px solid #262b3b; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .hint { color: #8d96ad; font-size: 12px; line-height: 1.6; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #c8cfdf; }
+  .section { border-top: 1px solid #262b3b; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .sectionHead { display: flex; align-items: center; gap: 8px; }
+  .sectionTitle { flex: 1; font-size: 14px; font-weight: 700; color: #e9ecf5; }
+  .sectionToggle { width: 26px; height: 24px; padding: 0; border: 1px solid #3a435b; border-radius: 4px; background: #1b2130; color: #dfe6f7; cursor: pointer; }
+  .sectionBody { display: flex; flex-direction: column; gap: 10px; }
+  .sectionBody.collapsed { display: none; }
+  .subSection { display: flex; flex-direction: column; gap: 6px; }
+  .subHead { display: flex; align-items: center; gap: 8px; }
+  .subHead label { flex: 1; }
+  .subBody { margin-left: 14px; padding-left: 12px; border-left: 1px solid #30374a; display: flex; flex-direction: column; gap: 8px; }
+  .subBody.collapsed { display: none; }
+  .inlineSwitch { flex-direction: row; align-items: center; gap: 8px; }
+  .colorRow { display: flex; flex-direction: column; gap: 8px; }
+  .colorRow label { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .colorRow input[type=color] { width: 26px; height: 26px; padding: 0; border: 2px solid #30374a; border-radius: 50%; background: transparent; cursor: pointer; }
+  .colorRow input[type=color]::-webkit-color-swatch-wrapper { padding: 0; border-radius: 50%; }
+  .colorRow input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  .iconRow { display: flex; align-items: flex-end; gap: 8px; }
+  .iconRow label { flex: 1; }
+  .iconPreview { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #30374a; border-radius: 6px; background: #0a0d14; }
+  input[type=file], input[type=number], select { background: #0a0d14; color: #e9ecf5; border: 1px solid #30374a; border-radius: 6px; padding: 7px 8px; font-size: 12px; }
+  input[type=file]::file-selector-button { background: #252d40; color: #fff; border: 0; border-radius: 4px; padding: 5px 8px; margin-right: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  #play { width: 86px; height: 38px; border: 1px solid #4b5575; border-radius: 6px; background: #27314a; color: #fff; font-size: 14px; cursor: pointer; }
+  #openFolder { padding: 8px 10px; border: 1px solid #4b5575; border-radius: 6px; background: #27314a; color: #fff; font-size: 13px; cursor: pointer; }
+  #openFolder:hover { background: #33415f; }
+  #exportReviewed { position: fixed; right: 24px; bottom: 24px; z-index: 50; padding: 13px 20px; border: 1px solid #ffd84a; border-radius: 8px; background: #ffd84a; color: #141936; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.5); }
+  #exportReviewed:hover { background: #ffe88a; }
+  #exportReviewed:disabled { background: #555b68; border-color: #666d7a; color: #b9c0cc; cursor: default; box-shadow: none; }
+  #toast { position: fixed; top: 24px; left: 50%; transform: translate(-50%, -16px); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: #1eaa5a; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 6px 22px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 100; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast .toastIcon { width: 22px; height: 22px; border: 2px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+  #errorDialog { width: min(520px, 82vw); border: 1px solid #5a6380; border-radius: 10px; background: #171b27; color: #e9ecf5; padding: 0; }
+  #errorDialog::backdrop { background: rgba(0,0,0,0.55); }
+  #errorDialog .dialogBody { padding: 18px 20px; }
+  #errorDialog h3 { margin: 0 0 12px; font-size: 16px; }
+  #errorDialog pre { margin: 0 0 16px; white-space: pre-wrap; line-height: 1.7; font-family: inherit; font-size: 13px; color: #c9d2e6; }
+  #errorDialog button { padding: 7px 14px; border: 1px solid #4b5575; border-radius: 6px; background: #27314a; color: #fff; cursor: pointer; }
+  #play:hover { background: #33415f; }
+  #time { font-variant-numeric: tabular-nums; font-size: 12px; color: #b9c2d6; }
+  #combo { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; color: #ffd84a; white-space: nowrap; }
+  #seek { width: 100%; accent-color: #ffd84a; }
+  .numrow { display: flex; gap: 8px; align-items: center; }
+  .numrow input[type=number] { width: 86px; flex: 0 0 86px; padding: 5px 6px; border: 1px solid #3a435b; border-radius: 4px; background: #141a27; color: #e8edf8; }
+  .numrow input[type=range] { flex: 1; min-width: 0; }
+  #meta { font-size: 12px; line-height: 1.7; color: #b9c2d6; }
+  #status { font-size: 12px; color: #ffd84a; min-height: 18px; }
+  #main { position: relative; overflow: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #stageWrap { width: 100%; max-width: 1400px; position: relative; }
+  #handMini { display: none; position: absolute; top: 12px; right: 12px; width: 280px; height: auto; aspect-ratio: 16 / 9; border: 1px solid #4b5575; border-radius: 8px; background: #000; pointer-events: none; box-shadow: 0 4px 18px rgba(0,0,0,0.45); }
+  canvas { width: 100%; height: auto; aspect-ratio: 1920 / 1078; background: #000; display: block; border: 1px solid #202536; border-radius: 6px; }
+  #seekRow { width: 100%; max-width: 1400px; display: flex; gap: 10px; align-items: center; }
+  .kbd { font-family: ui-monospace, monospace; background: #1a2030; padding: 1px 5px; border-radius: 3px; }
+  @media (max-width: 900px) { #app { grid-template-columns: 1fr; } #side { border-right: 0; border-bottom: 1px solid #262b3b; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div>
+      <h1>Simai Chart Preview</h1>
+      <div class="hint">选择谱面项目文件夹，需要包含maidata.txt，track.mp3，bg.png/bg.jpg</div>
+    </div>
+    <button id="openFolder" type="button">打开谱面项目文件夹</button>
+    <label>难度
+      <select id="diff"></select>
+    </label>
+    <div class="section">
+      <div class="sectionHead">
+        <span class="sectionTitle">设置</span>
+        <button id="settingsToggle" class="sectionToggle" type="button">▾</button>
+      </div>
+      <div id="settingsBody" class="sectionBody">
+        <label>Note 速度 <span id="speedVal">12.00</span>
+          <div class="numrow">
+            <input id="speed" type="range" min="1" max="12" step="0.05" value="12">
+            <input id="speedNum" type="number" min="1" max="12" step="0.05" value="12">
+          </div>
+        </label>
+        <label>音频延迟（正值延后 track.mp3） <span id="audioDelayVal">85</span> ms
+          <div class="numrow">
+            <input id="audioDelay" type="range" min="-1000" max="1000" step="5" value="85">
+            <input id="audioDelayNum" type="number" min="-1000" max="1000" step="5" value="85">
+          </div>
+        </label>
+        <label>时间轴前进方向（鼠标滚轮）
+          <select id="wheelForward">
+            <option value="down">滚轮向下 = 前进</option>
+            <option value="up" selected>滚轮向上 = 前进</option>
+          </select>
+        </label>
+        <label>星星启动偏移量（ms，正值提前） <span id="starOffsetVal">44</span> ms
+          <div class="numrow">
+            <input id="starOffset" type="range" min="-300" max="300" step="1" value="44">
+            <input id="starOffsetNum" type="number" min="-300" max="300" step="1" value="44">
+          </div>
+        </label>
+        <label>Slide 箭头间距（越小越密） <span id="slideArrowStepVal">0.5</span>
+          <div class="numrow">
+            <input id="slideArrowStep" type="range" min="0.2" max="1" step="0.01" value="0.5">
+            <input id="slideArrowStepNum" type="number" min="0.2" max="1" step="0.01" value="0.5">
+          </div>
+        </label>
+        <label>同键位抬手高度（% 基准）
+          <input id="handBounceLiftPct" type="number" min="0" max="250" step="1" value="100">
+        </label>
+        <label>同键位悬浮高度（% 基准）
+          <input id="handBounceHoverPct" type="number" min="0" max="250" step="1" value="40">
+        </label>
+        <label>抬手弹起时长（ms）
+          <input id="handBounceRiseMs" type="number" min="10" max="600" step="5" value="110">
+        </label>
+        <label>抬手悬浮时长（ms）
+          <input id="handBounceFloatMs" type="number" min="10" max="600" step="5" value="80">
+        </label>
+        <label>抬手拍下时长（ms）
+          <input id="handBounceStrikeMs" type="number" min="10" max="600" step="5" value="130">
+        </label>
+        <label>抬手动作窗口（ms）
+          <input id="handBounceWindowMs" type="number" min="100" max="1500" step="10" value="450">
+        </label>
+        <label class="inlineSwitch">
+          <input id="showJudgementAreas" type="checkbox" checked> 显示判定区
+        </label>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sectionHead">
+        <span class="sectionTitle">标记</span>
+        <label class="inlineSwitch" style="font-size:12px">
+          <input id="handMode" type="checkbox" checked> 总开关
+        </label>
+        <button id="markToggle" class="sectionToggle" type="button">▾</button>
+      </div>
+      <div id="markBody" class="sectionBody">
+        <div class="subSection">
+          <div class="subHead">
+            <label class="inlineSwitch">
+              <input id="showSequenceMarks" type="checkbox"> 显示手序标记
+            </label>
+            <button id="seqMarksToggle" class="sectionToggle" type="button">▸</button>
+          </div>
+          <div id="seqMarksDetails" class="subBody collapsed">
+            <label>手序标记样式
+              <select id="sequenceMarkStyle">
+                <option value="solid">实心</option>
+                <option value="edge">边缘</option>
+              </select>
+            </label>
+            <div class="colorRow">
+              <label>左手颜色
+                <input id="leftColor" type="color" value="#1fff75">
+              </label>
+              <label>右手颜色
+                <input id="rightColor" type="color" value="#f92fa5">
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="subSection">
+          <div class="subHead">
+            <label class="inlineSwitch">
+              <input id="showHandMovement" type="checkbox" checked> 显示手移动轨迹
+            </label>
+            <button id="handMoveToggle" class="sectionToggle" type="button">▸</button>
+          </div>
+          <div id="handTrailDetails" class="subBody collapsed">
+            <label>拖尾长度（ms）
+              <input id="trailLengthNum" type="number" min="50" max="2000" step="10" value="200">
+            </label>
+            <label>拖尾宽度（% Tap）
+              <input id="trailWidthNum" type="number" min="1" max="200" step="1" value="40">
+            </label>
+            <label>拖尾风格
+              <select id="trailStyle">
+                <option value="blade">锐利刀光</option>
+                <option value="line">极简速度线</option>
+                <option value="neon" selected>霓虹柔光</option>
+                <option value="echo">分节残影</option>
+                <option value="pulse">脉冲拖尾</option>
+              </select>
+            </label>
+            <label>显示位置
+              <select id="handDisplay">
+                <option value="main">主画面</option>
+                <option value="mini">右上角小窗</option>
+              </select>
+            </label>
+            <label>提前量（ms）
+              <input id="handLeadNum" type="number" min="0" max="2000" step="10" value="300">
+            </label>
+            <label>手图标大小（% Tap）
+              <input id="handIconSizeNum" type="number" min="20" max="300" step="1" value="150">
+            </label>
+            <label class="inlineSwitch">
+              <input id="handIconTint" type="checkbox"> 手图标应用手序颜色滤镜
+            </label>
+            <div class="iconRow">
+              <label>左手图标（可选，空则圆形）
+                <input id="leftHandIconFile" type="file" accept="image/*">
+              </label>
+              <canvas id="leftHandIconPreview" class="iconPreview" width="44" height="44"></canvas>
+            </div>
+            <div class="iconRow">
+              <label>右手图标（可选，空则圆形）
+                <input id="rightHandIconFile" type="file" accept="image/*">
+              </label>
+              <canvas id="rightHandIconPreview" class="iconPreview" width="44" height="44"></canvas>
+            </div>
+            <div class="numrow">
+              <button id="leftHandIconClear" class="sectionToggle" type="button" style="width:auto;padding:0 10px">清除左手图标</button>
+              <button id="rightHandIconClear" class="sectionToggle" type="button" style="width:auto;padding:0 10px">清除右手图标</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="meta">尚未选择谱面</div>
+    <div id="status"></div>
+  </aside>
+  <main id="main">
+    <div id="stageWrap"><canvas id="stage" width="1920" height="1078"></canvas><canvas id="handMini" width="320" height="180"></canvas></div>
+    <div id="seekRow">
+      <button id="play">播放</button>
+      <input id="seek" type="range" min="0" max="1" step="0.001" value="0">
+      <span id="time">0.000 / 0.000</span>
+      <span id="combo">COMBO 0</span>
+    </div>
+    <div class="hint">空格：播放/暂停　←/→：前后 1 秒　拖动进度条：实时跳转（含粒子状态）</div>
+  </main>
+</div>
+<button id="exportReviewed" type="button">保存 maidata(reviewed).txt 到谱面目录</button>
+<div id="toast" role="status"><span class="toastIcon">✓</span><span id="toastText">保存成功</span></div>
+<dialog id="errorDialog">
+  <div class="dialogBody">
+    <h3 id="errorTitle">谱面项目文件错误</h3>
+    <pre id="errorMessage"></pre>
+    <button id="errorClose" type="button">关闭</button>
+  </div>
+</dialog>
+<script src="assets/intro/intro_frames.js"></script>
+<script src="chart-preview.js"></script>
+</body>
+</html>

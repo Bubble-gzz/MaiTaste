@@ -1,0 +1,19 @@
+# Runtime / browser caches
+.tmp-*/
+work/
+output/
+project/
+
+# Large local reference material
+MajdataPlay/
+tools/
+参考资料/maimai官谱/
+参考资料/chart-play-example.mp4
+参考资料/星星形状补充说明/
+参考资料/simai語*
+
+# Runtime configuration and generated files
+config.json
+hand_icon_left.*
+hand_icon_right.*
+*.log
