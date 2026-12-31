@@ -14,7 +14,7 @@ Standalone maimai/simai chart preview and hand-mark review tool.
 
 ## Repository notes
 
-- Web application source: `src/chart-preview.html`, `src/chart-preview.js`.
+- Web application source: `src/chart-preview.html` and `src/js/*.js`.
 - Project skill: `.dsh/skills/simai-chart/`.
 - Runtime assets: `assets/skin`, `assets/sfx`, `assets/intro`, `assets/fx`.
 - Local reference material: `reference/` (ignored by Git).
