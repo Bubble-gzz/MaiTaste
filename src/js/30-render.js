@@ -539,6 +539,7 @@ function draw(t) {
   drawEffects(t);
   if (handDisplay === "mini") drawHandMini(t);
   else { $("handMini").style.display = "none"; drawHandsMain(t); }
+  drawWrapOverlay(t);
   updateTimeLabel(t);
 }
 function drawHoldNote(t, nt) {

@@ -36,6 +36,7 @@ function applyDifficulty() {
   const last = chartNotes.reduce((m, nt) => Math.max(m, nt.t + (nt.kind === "hold" ? nt.dur : nt.kind === "slide" ? nt.wait + nt.move : 0)), 0);
   const audioEnd = audioReady && Number.isFinite(audio.duration) ? audio.duration - firstSec : 0;
   maxT = Math.max(last + 2, audioEnd);
+  buildWrapEvents();
   chartTime = Math.min(chartTime, maxT);
   const seek = $("seek"); seek.min = String(-INTRO_DURATION); seek.max = String(maxT); seek.value = String(chartTime);
   statusEl.textContent = `${chartNotes.length} notes · ${last.toFixed(2)}s · first ${firstSec.toFixed(3)}s`;
