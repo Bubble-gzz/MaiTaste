@@ -420,8 +420,8 @@ const SKIN_FILES = {
   touch_point: "touch_point.png", touch_point_each: "touch_point_each.png",
   glove_left: "glove-left.png", glove_right: "glove-right.png"
 };
-const ASSET_START = new URL("参考资料/Skin/", document.baseURI).href;
-const SFX_START = new URL("参考资料/SFX/", document.baseURI).href;
+const ASSET_START = new URL("../assets/skin/", document.baseURI).href;
+const SFX_START = new URL("../assets/sfx/", document.baseURI).href;
 const SFX_NAMES = ["answer.wav", "break.wav", "judge_break.wav", "judge_ex.wav", "slide.wav", "break_slide_start.wav", "break_slide.wav", "judge_break_slide.wav", "touch.wav", "hanabi.wav", "touchHold_riser.wav"];
 const SFX_POOLS = new Map();
 const SFX_VOLUME = 0.8;
@@ -534,10 +534,10 @@ async function loadAssets() {
     IMG.wifi_each.push(await loadImage(ASSET_START + `wifi_each_${i}.png`));
     IMG.wifi_break.push(await loadImage(ASSET_START + `wifi_break_${i}.png`));
   }
-  try { IMG.fx_sheet = await loadImage(new URL("assets/fx/star_sheet.png", document.baseURI).href); } catch (e) { IMG.fx_sheet = null; }
-  try { IMG.fx_star = await loadImage(new URL("assets/fx/star.png", document.baseURI).href); } catch (e) { IMG.fx_star = null; }
-  try { IMG.intro_card = await loadImage(new URL("assets/intro/intro_card.png", document.baseURI).href); } catch (e) { IMG.intro_card = null; }
-  try { IMG.intro_sheet = await loadImage(new URL("assets/intro/intro_clean_sheet.webp", document.baseURI).href); } catch (e) { IMG.intro_sheet = null; }
+  try { IMG.fx_sheet = await loadImage(new URL("../assets/fx/star_sheet.png", document.baseURI).href); } catch (e) { IMG.fx_sheet = null; }
+  try { IMG.fx_star = await loadImage(new URL("../assets/fx/star.png", document.baseURI).href); } catch (e) { IMG.fx_star = null; }
+  try { IMG.intro_card = await loadImage(new URL("../assets/intro/intro_card.png", document.baseURI).href); } catch (e) { IMG.intro_card = null; }
+  try { IMG.intro_sheet = await loadImage(new URL("../assets/intro/intro_clean_sheet.webp", document.baseURI).href); } catch (e) { IMG.intro_sheet = null; }
 }
 
 // ---------- runtime data ----------
@@ -727,7 +727,7 @@ function buildEvents() {
 function addSfx(t, name, stop = false) { if (name && Number.isFinite(t)) sfxEvents.push({ t, name, stop }); }
 function addTapSfx(t, isBreak, isEx) {
   if (isBreak) {
-    // 参考资料/SFX: break note sound + break judge sound together
+    // assets/sfx: break note sound + break judge sound together
     addSfx(t, "break.wav");
     addSfx(t, "judge_break.wav");
   } else {
@@ -1979,7 +1979,7 @@ function applyDifficulty() {
 function loadDefaultBg() {
   const im = new Image();
   im.onload = () => { if (!bgImg) setBgImage(im); };
-  im.src = new URL("参考资料/maimai官谱/帮你熟悉simai格式的样例/[DX] Alcyone/bg.png", document.baseURI).href;
+  im.src = new URL("../assets/default-bg.png", document.baseURI).href;
 }
 function updateTimeLabel(t) {
   $("time").textContent = `${t.toFixed(3)} / ${maxT.toFixed(3)}`;

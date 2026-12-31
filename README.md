@@ -4,7 +4,7 @@ Standalone maimai/simai chart preview and hand-mark review tool.
 
 ## Usage
 
-1. Use Chrome or Edge to open `chart-preview.html` directly.
+1. Use Chrome or Edge to open `src/chart-preview.html` directly.
 2. Select a chart project folder containing:
    - `maidata.txt` (or `maidata(reviewed).txt`)
    - `track.mp3`
@@ -14,8 +14,9 @@ Standalone maimai/simai chart preview and hand-mark review tool.
 
 ## Repository notes
 
-- Web application source: `chart-preview.html`, `chart-preview.js`.
+- Web application source: `src/chart-preview.html`, `src/chart-preview.js`.
 - Project skill: `.dsh/skills/simai-chart/`.
-- Runtime assets: `assets/` and `参考资料/Skin`, `参考资料/SFX`.
-- Large reference charts, temporary browser profiles, probe scripts and local reference repositories are intentionally ignored.
+- Runtime assets: `assets/skin`, `assets/sfx`, `assets/intro`, `assets/fx`.
+- Local reference material: `reference/` (ignored by Git).
+- Generated artifacts and probe scripts: `.local/` (ignored by Git).
 - Image/audio/video binaries are managed with Git LFS. Run `git lfs install` after cloning.

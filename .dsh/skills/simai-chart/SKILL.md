@@ -13,15 +13,15 @@ description: Understand simai (maimai chart) syntax, parse maidata.txt, validate
 - 语法速查：`.dsh/skills/simai-chart/references/simai-syntax.md`
 - MajdataPlay 几何/渲染公式：`.dsh/skills/simai-chart/references/majdataplay-geometry.md`
 - 工作区已有演示：
-  - `simai-syntax.html`（语法 + Slide 形状）
-  - `slide-answers.html`（35 题矢量答案，含完整 JS 几何实现）
-  - `work/render_preview2.py`（可运行的 MajdataPlay 音符渲染参考实现，已复制到 `scripts/reference_renderer.py`）
-  - `slide-questions.md`（用于自测的题目）
+  - `.local/output/simai-syntax.html`（语法 + Slide 形状）
+  - `.local/output/slide-answers.html`（35 题矢量答案，含完整 JS 几何实现）
+  - `.local/work/render_preview2.py`（可运行的 MajdataPlay 音符渲染参考实现，已复制到 `scripts/reference_renderer.py`）
+  - `.local/output/slide-questions.md`（用于自测的题目）
 - 权威来源：
-  - `参考资料/simai語の譜面書式 - simai [simulator of maimai] - atwiki（アットウィキ）.html`（官方 simai 语法）
-  - `参考资料/星星形状补充说明/`（形状演示图）
-  - `参考资料/Skin/`（项目统一使用的素材：`star.png`、`slide.png`、`wifi_0..10.png` 等）
-  - `MajdataPlay/MajdataPlay/Assets/Scripts/Scenes/Game/Misc/Parsing/` 和 `Assets/Prefabs/Game/`（真实几何与 prefab）
+  - `reference/simai-docs/simai語の譜面書式 - simai [simulator of maimai] - atwiki（アットウィキ）.html`（官方 simai 语法）
+  - `reference/star-shapes/`（形状演示图）
+  - `assets/skin/`（项目统一使用的素材：`star.png`、`slide.png`、`wifi_0..10.png` 等）
+  - `reference/MajdataPlay/MajdataPlay/Assets/Scripts/Scenes/Game/Misc/Parsing/` 和 `Assets/Prefabs/Game/`（真实几何与 prefab）
 
 ## 核心规则（必须记住）
 
@@ -62,7 +62,7 @@ description: Understand simai (maimai chart) syntax, parse maidata.txt, validate
 ## 绘制时不要凭感觉
 1. 先按 `.dsh/skills/simai-chart/references/majdataplay-geometry.md` 计算几何。
 2. 需要可运行示例时参考 `slide-answers.html` 的 JS（`circle()`、`buildSimple()`、`calcTan()`）或 `scripts/reference_renderer.py`。
-3. 素材只用 `参考资料/Skin/`，不要改用 `MajdataPlay/.../Skins/default`：
+3. 素材只用 `assets/skin/`，不要改用 `reference/MajdataPlay/.../Skins/default`：
    - `star.png`（蓝白五角星）、`slide.png`（向左的青色箭头，需按切线旋转）
    - `star_break.png`、`slide_break.png`
    - `wifi_0..10.png`、`tap.png`、`hold.png` 等

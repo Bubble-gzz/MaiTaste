@@ -1,7 +1,7 @@
 # MajdataPlay 几何与渲染参考
 
 来源：
-- `MajdataPlay/MajdataPlay/Assets/Scripts/Scenes/Game/Misc/Parsing/SlideGeo.cs`
+- `reference/MajdataPlay/MajdataPlay/Assets/Scripts/Scenes/Game/Misc/Parsing/SlideGeo.cs`
 - `.../Parsing/SimaiSlideTranslator.cs`
 - `.../Parsing/SlideCodeParser.cs`
 - `.../Parsing/Slide/SlidePathConstructor.cs`
@@ -83,7 +83,7 @@
 | 10 | wifi_11 | wifi_10.png | -1.225 | -2.868 | 6.53 | 3.13 | -1 |
 
 ## 素材方向
-- `参考资料/Skin/slide.png` 是**向左**的青色箭头；沿轨迹放置时按其局部左方向对齐切线（屏幕角度需换算）。
+- `assets/skin/slide.png` 是**向左**的青色箭头；沿轨迹放置时按其局部左方向对齐切线（屏幕角度需换算）。
 - `star.png` 为蓝白五角星；break 用 `star_break.png`，break slide 用 `slide_break.png`。
 - `wifi_i.png` 是 V 形扇片；拼出扇形时按上表局部坐标、尺寸、x 翻转，再按起点旋转。
 

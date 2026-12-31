@@ -1,16 +1,8 @@
-# Runtime / browser caches
-.tmp-*/
-work/
-output/
-project/
+# Generated artifacts and browser caches
+.local/
 
-# Large local reference material
-MajdataPlay/
-tools/
-参考资料/maimai官谱/
-参考资料/chart-play-example.mp4
-参考资料/星星形状补充说明/
-参考资料/simai語*
+# Local reference material
+reference/
 
 # Runtime configuration and generated files
 config.json

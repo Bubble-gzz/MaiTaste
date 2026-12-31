@@ -1,6 +1,6 @@
 # simai 语法速查
 
-来源：`参考资料/simai語の譜面書式 - simai [simulator of maimai] - atwiki（アットウィキ）.html` 与官谱样例。
+来源：`reference/simai-docs/simai語の譜面書式 - simai [simulator of maimai] - atwiki（アットウィキ）.html` 与官谱样例。
 
 ## 文件（maidata.txt）
 - 元数据：`&key=value`。常用 `title`、`artist`、`first`（谱面 t=0 对应的音频秒数）、`lv_N`、`des_N`、`inote_N`（N=1 Basic … 5 Re:MASTER）。

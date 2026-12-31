@@ -1,10 +1,10 @@
 import re, math, os, subprocess, time, random, bisect
 from PIL import Image, ImageDraw, ImageOps
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIN = os.path.join(ROOT, "参考资料", "Skin")
-CHAR = os.path.join(ROOT, "参考资料", "maimai官谱", "帮你熟悉simai格式的样例", "[DX] Alcyone")
-FFMPEG = os.path.join(ROOT, "tools", "ffmpeg", "bin", "ffmpeg.exe")
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+SKIN = os.path.join(ROOT, "assets", "skin")
+CHAR = os.path.join(ROOT, "reference", "charts", "帮你熟悉simai格式的样例", "[DX] Alcyone")
+FFMPEG = os.path.join(ROOT, "reference", "tools", "ffmpeg", "bin", "ffmpeg.exe")
 W, H = 1920, 1078
 CX, CY = 960, 539
 R = 445.0
