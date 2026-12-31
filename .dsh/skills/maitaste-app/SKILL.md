@@ -79,6 +79,7 @@ README 的 `项目定位 / 长期方向` 是面向用户的概述；具体实现
 - 全局绘制顺序按谱面时间升序，后出现的内容在更上层。
 - 判定区按 A/B/C/D/E 绘制，`showJudgementAreas` 控制显示；手进入某区时点亮。
 - 关闭手序标记不影响音符本体；关闭手移动会隐藏手与拖尾。
+- 未同时开启「总开关」和「显示手序标记」时进入选择模式：点击 note 切换选中状态（Slide 整条为一体），可多选；至少选中一个时顶部出现合并按钮，回车或点击打开弹窗，填写 simai、标签和是否记录 BPM 后，以 `.maiconf` 文件保存到谱面目录下的 `配置/` 子目录。
 - 设置变化自动写回当前项目的 `config.json`（约 300ms 防抖）。
 - 保存评阅版成功后显示 toast、禁用按钮；再次修改或切换难度后重新启用。
 - Touch Hold 的 riser 音效在结束时停止，并播放结束 answer 音效。
@@ -130,4 +131,4 @@ README 的 `项目定位 / 长期方向` 是面向用户的概述；具体实现
 - probe 脚本通常在 `.local/work/`；截图和视频输出在 `.local/`。
 - 不需要为了确认刚完成的改动而反复渲染；用户会验收，除非用户明确要求验证。
 
-手部细节见 `maitaste-hand`，评阅格式见 `maitaste-review`，simai 几何见 `simai-chart`，游戏规则（判定区、定数、计分等）见 `maimai-dx-rules`。
+手部细节见 `maitaste-hand`，评阅格式见 `maitaste-review`，配置样本与概念见 `maitaste-pattern`，simai 几何见 `simai-chart`，游戏规则（判定区、定数、计分等）见 `maimai-dx-rules`。
