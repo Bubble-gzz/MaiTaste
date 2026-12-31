@@ -66,6 +66,22 @@
   canvas { width: 100%; height: auto; aspect-ratio: 1920 / 1078; background: #000; display: block; border: 1px solid #202536; border-radius: 6px; }
   #seekRow { width: 100%; max-width: 1400px; display: flex; gap: 10px; align-items: center; }
   .kbd { font-family: ui-monospace, monospace; background: #1a2030; padding: 1px 5px; border-radius: 3px; }
+  #mergeSelected { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 70; display: none; padding: 10px 22px; border: 1px solid #ffd84a; border-radius: 999px; background: #ffd84a; color: #141936; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.5); }
+  #mergeSelected:hover { background: #ffe88a; }
+  #mergeDialog { width: min(720px, 88vw); border: 1px solid #5a6380; border-radius: 10px; background: #171b27; color: #e9ecf5; padding: 0; }
+  #mergeDialog::backdrop { background: rgba(0,0,0,0.55); }
+  #mergeDialog .dialogBody { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  #mergeDialog h3 { margin: 0; font-size: 16px; }
+  #mergeDialog label { color: #c8cfdf; }
+  #mergeSimai { width: 100%; min-height: 96px; resize: vertical; background: #0a0d14; color: #e9ecf5; border: 1px solid #30374a; border-radius: 6px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.6; }
+  #mergeTagList { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+  .tagChip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border-radius: 999px; background: #27314a; border: 1px solid #4b5575; font-size: 12px; color: #fff; }
+  .tagRemove { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: #3d4a68; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; }
+  .tagRemove:hover { background: #c2485a; }
+  #mergeTagInput, #mergeFileName { background: #0a0d14; color: #e9ecf5; border: 1px solid #30374a; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+  .mergeActions { display: flex; justify-content: flex-end; gap: 8px; }
+  .mergeActions button { padding: 8px 18px; border: 1px solid #4b5575; border-radius: 6px; background: #27314a; color: #fff; font-size: 13px; cursor: pointer; }
+  #mergeSave { background: #ffd84a; border-color: #ffd84a; color: #141936; font-weight: 700; }
   @media (max-width: 900px) { #app { grid-template-columns: 1fr; } #side { border-right: 0; border-bottom: 1px solid #262b3b; } }
 </style>
 </head>
@@ -246,6 +262,29 @@
   </main>
 </div>
 <button id="exportReviewed" type="button">保存 maidata(reviewed).txt 到谱面目录</button>
+<button id="mergeSelected" type="button">合并选中的 note（回车）</button>
+<dialog id="mergeDialog">
+  <div class="dialogBody">
+    <h3>合并选中的 note</h3>
+    <label>文件名（不含后缀名）
+      <input id="mergeFileName" type="text" placeholder="例如 海底谭-出张" autocomplete="off">
+    </label>
+    <label>simai 代码
+      <textarea id="mergeSimai" spellcheck="false"></textarea>
+    </label>
+    <label>标签
+      <div id="mergeTagList"></div>
+      <input id="mergeTagInput" type="text" placeholder="输入标签后按回车添加">
+    </label>
+    <label class="inlineSwitch">
+      <input id="mergeRecordBpm" type="checkbox"> 记录 BPM<span id="mergeBpmHint"></span>
+    </label>
+    <div class="mergeActions">
+      <button id="mergeCancel" type="button">取消</button>
+      <button id="mergeSave" type="button">保存</button>
+    </div>
+  </div>
+</dialog>
 <div id="toast" role="status"><span class="toastIcon">✓</span><span id="toastText">保存成功</span></div>
 <dialog id="errorDialog">
   <div class="dialogBody">

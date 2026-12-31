@@ -30,6 +30,9 @@ function applyDifficulty() {
   const n = parseInt($("diff").value, 10);
   const ch = chartData.charts[n]; if (!ch) return;
   chartNotes = parseNotes(ch.body);
+  for (const rec of reviewParts) for (const nt of rec.notes) nt._reviewRec = rec;
+  selectedParts.clear();
+  if (typeof updateMergeButton === "function") updateMergeButton();
   comboTimes = chartNotes.map(nt => nt.t).sort((a, b) => a - b);
   buildSlideObjects(); buildEvents(); buildSfxEvents(); buildHandTimelines();
   markReviewedDirty();
@@ -187,6 +190,123 @@ function buildReviewedBody() {
   }
   out += body.slice(pos);
   return out;
+}
+function timingStateAt(body, pos) {
+  let bpm = 120, n = 4, slot = 4 * 60 / bpm / n, slotCustom = false, i = 0;
+  while (i < pos) {
+    const ch = body[i];
+    if (ch === "(") {
+      const j = body.indexOf(")", i);
+      if (j < 0 || j >= pos) break;
+      const val = parseFloat(body.slice(i + 1, j));
+      if (Number.isFinite(val)) { bpm = val; slot = 4 * 60 / bpm / n; slotCustom = false; }
+      i = j + 1; continue;
+    }
+    if (ch === "{") {
+      const j = body.indexOf("}", i);
+      if (j < 0 || j >= pos) break;
+      const inner = body.slice(i + 1, j);
+      if (inner.startsWith("#")) {
+        const val = parseFloat(inner.slice(1));
+        if (Number.isFinite(val)) { slot = val; slotCustom = true; }
+      } else {
+        const val = parseFloat(inner);
+        if (Number.isFinite(val)) { n = val; slot = 4 * 60 / bpm / n; slotCustom = false; }
+      }
+      i = j + 1; continue;
+    }
+    i++;
+  }
+  return { bpm, n, slot, slotCustom };
+}
+function cleanupSimaiSnippet(str) {
+  return str.split(",").map(tok => tok.replace(/\/+/g, "/").replace(/^\/+|\/+$/g, "")).join(",").trim();
+}
+function buildSelectedSimai(includeBpm) {
+  const n = parseInt($("diff").value, 10);
+  const ch = chartData && chartData.charts ? chartData.charts[n] : null;
+  if (!ch || !selectedParts.size) return "";
+  const body = ch.body;
+  const recs = Array.from(selectedParts).sort((a, b) => a.start - b.start);
+  const first = recs[0], last = recs[recs.length - 1];
+  const st = timingStateAt(body, first.start);
+  const fmt = v => String(v);
+  let prefix = "";
+  if (includeBpm) {
+    prefix += `(${fmt(st.bpm)})`;
+    if (st.slotCustom) prefix += `{#${fmt(st.slot)}}`;
+    else if (st.n !== 4) prefix += `{${fmt(st.n)}}`;
+  } else {
+    const startN = st.slotCustom ? 4 * 60 / (st.bpm * st.slot) : st.n;
+    if (Number.isFinite(startN) && startN !== 4) prefix += `{${fmt(Number(startN.toPrecision(10)))}}`;
+  }
+  const parts = reviewParts.slice().sort((a, b) => a.start - b.start);
+  let partIdx = parts.findIndex(p => p.start >= first.start);
+  let out = prefix;
+  let srcBpm = st.bpm;
+  const end = last.end;
+  let i = first.start;
+  while (i < end) {
+    const p = parts[partIdx];
+    if (p && p.start === i) {
+      if (selectedParts.has(p)) out += p.raw;
+      i = p.end; partIdx++; continue;
+    }
+    const c = body[i];
+    if (c === "(") {
+      const j = body.indexOf(")", i);
+      if (j > 0 && j < end) {
+        const val = parseFloat(body.slice(i + 1, j));
+        if (Number.isFinite(val)) srcBpm = val;
+        if (includeBpm) out += body.slice(i, j + 1);
+        i = j + 1; continue;
+      }
+    }
+    if (c === "{") {
+      const j = body.indexOf("}", i);
+      if (j > 0 && j < end) {
+        const inner = body.slice(i + 1, j);
+        if (inner.startsWith("#")) {
+          const val = parseFloat(inner.slice(1));
+          if (includeBpm) out += body.slice(i, j + 1);
+          else if (Number.isFinite(val) && srcBpm > 0) {
+            const effN = 4 * 60 / (srcBpm * val);
+            if (Number.isFinite(effN)) out += `{${fmt(Number(effN.toPrecision(10)))}}`;
+          }
+        } else {
+          out += body.slice(i, j + 1);
+        }
+        i = j + 1; continue;
+      }
+    }
+    out += c; i++;
+  }
+  return cleanupSimaiSnippet(out);
+}
+function configBaseName(value) {
+  let s = String(value || "").trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/g, "");
+  if (/\.maiconf$/i.test(s)) s = s.slice(0, -".maiconf".length);
+  return s;
+}
+async function saveMergedConfig(data, baseName) {
+  if (!projectDir) throw new Error("请先通过“打开谱面项目文件夹”选择谱面目录。");
+  let permission = "granted";
+  if (projectDir.queryPermission) permission = await projectDir.queryPermission({ mode: "readwrite" });
+  if (permission !== "granted" && projectDir.requestPermission) permission = await projectDir.requestPermission({ mode: "readwrite" });
+  if (permission !== "granted") throw new Error("没有获得谱面目录的写入权限");
+  const dir = await projectDir.getDirectoryHandle("配置", { create: true });
+  const now = new Date(), p = v => String(v).padStart(2, "0");
+  const fallback = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+  const base = configBaseName(baseName) || fallback;
+  let name = `${base}.maiconf`, idx = 1;
+  for (;;) {
+    try { await dir.getFileHandle(name); name = `${base}-${idx++}.maiconf`; } catch (e) { break; }
+  }
+  const handle = await dir.getFileHandle(name, { create: true });
+  const writable = await handle.createWritable();
+  await writable.write(JSON.stringify(data, null, 2));
+  await writable.close();
+  return name;
 }
 function buildReviewedText() {
   const n = parseInt($("diff").value, 10);

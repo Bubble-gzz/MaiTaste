@@ -109,6 +109,7 @@ function applyShowSequenceMarks(v) {
   showSequenceMarks = !!v;
   $("showSequenceMarks").checked = showSequenceMarks;
   if (!showSequenceMarks) setSectionOpen("seqMarksDetails", "seqMarksToggle", false);
+  if (typeof syncSelectionMode === "function") syncSelectionMode();
   draw(chartTime);
   scheduleConfigSave();
 }
@@ -310,8 +311,9 @@ function applyConfig(cfg) {
   if (showMarks !== undefined) {
     $("handMode").checked = showMarks;
     handMode = showMarks;
-    $("stage").style.cursor = handMode ? "pointer" : "default";
+    $("stage").style.cursor = "pointer";
     if (!handMode) setSectionOpen("markBody", "markToggle", false);
+    if (typeof syncSelectionMode === "function") syncSelectionMode();
     draw();
   }
   const showSeq = typeof cfg.showSequenceMarks === "boolean" ? cfg.showSequenceMarks : (typeof cfg.showSeqMarks === "boolean" ? cfg.showSeqMarks : undefined);

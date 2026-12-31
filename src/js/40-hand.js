@@ -427,7 +427,7 @@ function drawHandMini(t) {
 
 // ---------- hand-mark hit testing ----------
 function hitTestHand(cx, cy, t) {
-  if (t < 0 || !handMode) return null;
+  if (t < 0) return null;
   const cands = [];
   const addCircle = (nt, part, px, py, r, pri = 0) => {
     if (r <= 0) return;

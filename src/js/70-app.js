@@ -17,6 +17,92 @@ window.__simaiPreview = {
   getHandTargets: () => handTargetsDebug
 };
 
+let mergeTags = [];
+function isMarkMode() { return handMode && showSequenceMarks; }
+function updateMergeButton() {
+  const btn = $("mergeSelected");
+  if (!btn) return;
+  const n = selectedParts.size;
+  btn.style.display = n > 0 && !isMarkMode() ? "block" : "none";
+  btn.textContent = `合并 ${n} 个 note（回车）`;
+}
+function clearSelection() {
+  if (!selectedParts.size) { updateMergeButton(); return; }
+  selectedParts.clear();
+  updateMergeButton();
+  draw(chartTime);
+}
+function syncSelectionMode() {
+  if (isMarkMode()) selectedParts.clear();
+  updateMergeButton();
+}
+function toggleSelectAt(e) {
+  if (chartTime < 0) return;
+  const canvas = $("stage"), r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * W / r.width;
+  const y = (e.clientY - r.top) * H / r.height;
+  const hit = hitTestHand(x, y, chartTime);
+  const rec = hit && hit.nt ? hit.nt._reviewRec : null;
+  if (!rec) return;
+  if (selectedParts.has(rec)) selectedParts.delete(rec); else selectedParts.add(rec);
+  updateMergeButton();
+  draw(chartTime);
+}
+function renderMergeTags() {
+  const list = $("mergeTagList");
+  list.innerHTML = "";
+  mergeTags.forEach((tag, idx) => {
+    const chip = document.createElement("span");
+    chip.className = "tagChip";
+    const text = document.createElement("span");
+    text.textContent = tag;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "tagRemove"; x.textContent = "×";
+    x.addEventListener("click", () => { mergeTags.splice(idx, 1); renderMergeTags(); });
+    chip.appendChild(text); chip.appendChild(x);
+    list.appendChild(chip);
+  });
+}
+function selectedStartBpm() {
+  const n = parseInt($("diff").value, 10);
+  const ch = chartData && chartData.charts ? chartData.charts[n] : null;
+  if (!ch || !selectedParts.size) return null;
+  const first = Array.from(selectedParts).sort((a, b) => a.start - b.start)[0];
+  return timingStateAt(ch.body, first.start).bpm;
+}
+function openMergeDialog() {
+  if (!selectedParts.size || isMarkMode()) return;
+  mergeTags = [];
+  renderMergeTags();
+  const now = new Date(), p = v => String(v).padStart(2, "0");
+  $("mergeFileName").value = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+  $("mergeTagInput").value = "";
+  $("mergeRecordBpm").checked = false;
+  $("mergeSimai").value = buildSelectedSimai(false);
+  const bpm = selectedStartBpm();
+  $("mergeBpmHint").textContent = bpm === null ? "" : `（在 simai 开头写入 (${bpm})）`;
+  const dlg = $("mergeDialog");
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  $("mergeTagInput").focus();
+}
+async function saveMergeDialog() {
+  const simai = $("mergeSimai").value.trim();
+  if (!simai) { showError("无法保存", "simai 代码不能为空。"); return; }
+  const tags = mergeTags.slice();
+  const pending = $("mergeTagInput").value.trim();
+  if (pending) tags.push(pending);
+  const fileName = $("mergeFileName").value.trim();
+  if (!configBaseName(fileName)) { showError("无法保存", "请填写文件名（不含后缀名）。"); return; }
+  try {
+    const name = await saveMergedConfig({ simai, tag: tags }, fileName);
+    $("mergeDialog").close();
+    clearSelection();
+    showToast(`已保存 ${name}`);
+  } catch (e) {
+    showError("保存配置失败", e.message || String(e));
+  }
+}
+
 async function init() {
   statusEl.textContent = "加载皮肤素材…";
   $("play").disabled = true;
@@ -26,7 +112,7 @@ async function init() {
   handIcons[2].img = IMG.glove_right || null;
   buildBase(); draw(0);
   drawHandIconPreview(1); drawHandIconPreview(2);
-  $("stage").style.cursor = handMode ? "pointer" : "default";
+  $("stage").style.cursor = "pointer";
   $("play").disabled = false;
   statusEl.textContent = "就绪：打开谱面项目文件夹";
   loadLastProjectDir().then(h => { if (h) lastDirHandle = h; }).catch(() => {});
@@ -35,8 +121,9 @@ async function init() {
   $("diff").addEventListener("change", () => { setPlaying(false); chartTime = -INTRO_DURATION; applyDifficulty(); setTime(chartTime); });
   $("handMode").addEventListener("change", e => {
     handMode = e.target.checked;
-    $("stage").style.cursor = handMode ? "pointer" : "default";
+    $("stage").style.cursor = "pointer";
     if (!handMode) setSectionOpen("markBody", "markToggle", false);
+    syncSelectionMode();
     draw(chartTime);
     scheduleConfigSave();
   });
@@ -50,7 +137,7 @@ async function init() {
     setSectionOpen("markBody", "markToggle", open);
   });
   const markHandAt = (e, side) => {
-    if (!handMode || chartTime < 0) return;
+    if (!isMarkMode() || chartTime < 0) return;
     const canvas = $("stage"), r = canvas.getBoundingClientRect();
     const x = (e.clientX - r.left) * W / r.width;
     const y = (e.clientY - r.top) * H / r.height;
@@ -59,15 +146,18 @@ async function init() {
     setHandState(hit, side);
     draw(chartTime);
   };
-  $("stage").addEventListener("click", e => markHandAt(e, 1));
+  $("stage").addEventListener("click", e => {
+    if (isMarkMode()) markHandAt(e, 1);
+    else toggleSelectAt(e);
+  });
   $("stage").addEventListener("contextmenu", e => {
-    if (!handMode) return;
+    if (!isMarkMode()) return;
     e.preventDefault();
     markHandAt(e, 2);
   });
   $("stage").addEventListener("mousedown", e => {
     if (e.button !== 1) return;
-    if (!handMode) return;
+    if (!isMarkMode()) return;
     e.preventDefault();
     markHandAt(e, 3);
   });
@@ -128,7 +218,34 @@ async function init() {
   $("reloadChart").addEventListener("click", reloadChartFromProject);
   $("exportReviewed").addEventListener("click", exportReviewed);
   $("errorClose").addEventListener("click", () => $("errorDialog").close());
+  $("mergeSelected").addEventListener("click", openMergeDialog);
+  $("mergeTagInput").addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key !== "Enter" && e.code !== "Enter") return;
+    e.preventDefault(); e.stopPropagation();
+    const v = e.target.value.trim();
+    if (!v) return;
+    mergeTags.push(v);
+    e.target.value = "";
+    renderMergeTags();
+  });
+  $("mergeRecordBpm").addEventListener("change", e => {
+    $("mergeSimai").value = buildSelectedSimai(e.target.checked);
+  });
+  $("mergeSave").addEventListener("click", saveMergeDialog);
+  $("mergeCancel").addEventListener("click", () => $("mergeDialog").close());
   window.addEventListener("keydown", e => {
+    if ($("mergeDialog").open) return;
+    const target = e.target || {};
+    const tag = (target.tagName || "").toLowerCase();
+    const editing = tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable;
+    if (e.code === "Enter" && !editing && tag !== "button") {
+      if (selectedParts.size && !isMarkMode()) { e.preventDefault(); openMergeDialog(); return; }
+    }
+    if (e.code === "Escape" && !editing) {
+      if (selectedParts.size) { e.preventDefault(); clearSelection(); return; }
+    }
+    if (editing) return;
     if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
     else if (e.code === "ArrowLeft") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime - 1); }
     else if (e.code === "ArrowRight") { e.preventDefault(); if (playing) setPlaying(false); setTime(chartTime + 1); }

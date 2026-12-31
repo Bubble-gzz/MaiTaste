@@ -229,6 +229,17 @@ function drawHandOverlay(img, x, y, w, h, rot, alpha, state) {
     drawImageRot(handTintImage(img, color), x, y, w, h, rot || 0, alpha * 0.5);
   }
 }
+function isSelectedNote(nt) {
+  return !!(nt && nt._reviewRec && selectedParts.has(nt._reviewRec));
+}
+function drawSelectionOverlay(img, x, y, w, h, rot, alpha) {
+  if (!img) return;
+  drawImageRot(tintImage(img, "#ffffff"), x, y, w, h, rot || 0, alpha * 0.5);
+}
+function drawSelectionHoldSlice(img, x, y, w, h, rot, alpha) {
+  if (!img) return;
+  drawHoldSlice(tintImage(img, "#ffffff"), x, y, w, h, rot, alpha * 0.5);
+}
 function drawStarSlide(sl, x, y, sc, alpha, rot) {
   const sw = STAR_W * sc, sh = STAR_H * sc;
   const r = rot || 0;
@@ -236,6 +247,10 @@ function drawStarSlide(sl, x, y, sc, alpha, rot) {
   if (sl.starExImg) drawImageRot(sl.starExImg, x, y, sw, sh, r, alpha);
   drawHandOverlay(sl.starImg, x, y, sw, sh, r, alpha, sl.note.trackHand);
   if (sl.starExImg) drawHandOverlay(sl.starExImg, x, y, sw, sh, r, alpha, sl.note.trackHand);
+  if (isSelectedNote(sl.note)) {
+    drawSelectionOverlay(sl.starImg, x, y, sw, sh, r, alpha);
+    if (sl.starExImg) drawSelectionOverlay(sl.starExImg, x, y, sw, sh, r, alpha);
+  }
 }
 function drawSlideHead(sl, x, y, sc, alpha, rot) {
   const sw = STAR_W * sc, sh = STAR_H * sc;
@@ -243,6 +258,10 @@ function drawSlideHead(sl, x, y, sc, alpha, rot) {
   if (sl.note.ex) drawImageRot(chooseStarEx(sl.note), x, y, sw, sh, rot || 0, alpha);
   drawHandOverlay(chooseStar(sl.note), x, y, sw, sh, rot || 0, alpha, sl.note.hand);
   if (sl.note.ex) drawHandOverlay(chooseStarEx(sl.note), x, y, sw, sh, rot || 0, alpha, sl.note.hand);
+  if (isSelectedNote(sl.note)) {
+    drawSelectionOverlay(chooseStar(sl.note), x, y, sw, sh, rot || 0, alpha);
+    if (sl.note.ex) drawSelectionOverlay(chooseStarEx(sl.note), x, y, sw, sh, rot || 0, alpha);
+  }
 }
 function polyTangentAngle(pts, cum, d) {
   const total = cum[cum.length - 1];
@@ -572,6 +591,9 @@ function drawHoldNote(t, nt) {
       for (const im of holdImgs) drawHoldSlice(handTintImage(im, color), x, y, wpx, hpx, rotAngle, 0.5);
     }
   }
+  if (isSelectedNote(nt)) {
+    for (const im of holdImgs) drawSelectionHoldSlice(im, x, y, wpx, hpx, rotAngle, 1);
+  }
 }
 function drawTapNote(t, nt) {
   if (t >= nt.t) return;
@@ -585,6 +607,10 @@ function drawTapNote(t, nt) {
   if (nt.ex) drawImageRot(pickTapEx(nt), x, y, TAP_EX_SIZE * sc, TAP_EX_SIZE * sc, 0, 1);
   drawHandOverlay(tapImg, x, y, sz, sz, 0, 1, nt.hand);
   if (nt.ex) drawHandOverlay(pickTapEx(nt), x, y, TAP_EX_SIZE * sc, TAP_EX_SIZE * sc, 0, 1, nt.hand);
+  if (isSelectedNote(nt)) {
+    drawSelectionOverlay(tapImg, x, y, sz, sz, 0, 1);
+    if (nt.ex) drawSelectionOverlay(pickTapEx(nt), x, y, TAP_EX_SIZE * sc, TAP_EX_SIZE * sc, 0, 1);
+  }
 }
 function drawTouchNote(t, nt) {
   const lead = nt.t - t;
@@ -610,9 +636,11 @@ function drawTouchNote(t, nt) {
     const fr = -fanRot[i] * Math.PI / 180;
     drawImageRot(fanImg, fx, fy, fanW, fanH, fr, alpha);
     drawHandOverlay(fanImg, fx, fy, fanW, fanH, fr, alpha, nt.hand);
+    if (isSelectedNote(nt)) drawSelectionOverlay(fanImg, fx, fy, fanW, fanH, fr, alpha);
   }
   const ps = 0.32 * SCALE; drawImageRot(pointImg, cx, cy, ps, ps, 0, alpha);
   drawHandOverlay(pointImg, cx, cy, ps, ps, 0, alpha, nt.hand);
+  if (isSelectedNote(nt)) drawSelectionOverlay(pointImg, cx, cy, ps, ps, 0, alpha);
 }
 function drawSlideNote(t, sl) {
   const t0 = sl.t, moveStart = Math.max(t0, t0 + sl.wait - starStartOffsetMs / 1000), moveEnd = moveStart + sl.move;
@@ -640,6 +668,7 @@ function drawSlideNote(t, sl) {
         const w = 0.70 * SCALE, h = 0.94 * SCALE;
         drawImageRot(sl.arrowImg, ar.x, ar.y, w, h, ar.rot, a);
         drawHandOverlay(sl.arrowImg, ar.x, ar.y, w, h, ar.rot, a, sl.note.trackHand);
+        if (isSelectedNote(sl.note)) drawSelectionOverlay(sl.arrowImg, ar.x, ar.y, w, h, ar.rot, a);
       }
     }
   }
@@ -663,7 +692,6 @@ function drawNotes(t) {
     else if (item.kind === "wifi") drawWifiNote(t, item.note);
   }
 }
-
 function drawWifiNote(t, nt) {
   const t0 = nt.t, moveStart = t0 + nt.wait, moveEnd = moveStart + nt.move;
   // Wifi fan (11 prefab pieces), same fade-in timing as SlideBase but max alpha 1.
@@ -696,6 +724,12 @@ function drawWifiNote(t, nt) {
             if (color) ctx.drawImage(handTintImage(imgs[i], color), -w * SCALE / 2, -h * SCALE / 2, w * SCALE, h * SCALE);
           }
         }
+        if (isSelectedNote(nt)) {
+          ctx.save();
+          ctx.globalAlpha *= 0.5;
+          ctx.drawImage(tintImage(imgs[i], "#ffffff"), -w * SCALE / 2, -h * SCALE / 2, w * SCALE, h * SCALE);
+          ctx.restore();
+        }
         ctx.restore();
       }
     }
@@ -712,6 +746,10 @@ function drawWifiNote(t, nt) {
       if (nt.ex) drawImageRot(chooseStarEx(nt), x, y, sw, sh, 0, 1);
       drawHandOverlay(chooseStar(nt), x, y, sw, sh, 0, 1, nt.hand);
       if (nt.ex) drawHandOverlay(chooseStarEx(nt), x, y, sw, sh, 0, 1, nt.hand);
+      if (isSelectedNote(nt)) {
+        drawSelectionOverlay(chooseStar(nt), x, y, sw, sh, 0, 1);
+        if (nt.ex) drawSelectionOverlay(chooseStarEx(nt), x, y, sw, sh, 0, 1);
+      }
     }
   }
   // Three Wifi stars: right/center/left → EndPos-1 / EndPos / EndPos+1.
@@ -733,6 +771,10 @@ function drawWifiNote(t, nt) {
       if (nt.slideEx) drawImageRot(chooseSlideStarEx(nt), x, y, sw, sh, rot, a);
       drawHandOverlay(chooseSlideStar(nt), x, y, sw, sh, rot, a, nt.trackHand);
       if (nt.slideEx) drawHandOverlay(chooseSlideStarEx(nt), x, y, sw, sh, rot, a, nt.trackHand);
+      if (isSelectedNote(nt)) {
+        drawSelectionOverlay(chooseSlideStar(nt), x, y, sw, sh, rot, a);
+        if (nt.slideEx) drawSelectionOverlay(chooseSlideStarEx(nt), x, y, sw, sh, rot, a);
+      }
     }
   }
 }
