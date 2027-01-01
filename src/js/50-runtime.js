@@ -202,7 +202,6 @@ function loadChartFromText(text, name) {
   $("coverWrap").hidden = false;
   $("diff").closest(".diffRow").hidden = false;
   $("reloadChart").hidden = false;
-  $("segmentHeader").hidden = false;
   applyDifficulty();
   if (Array.isArray(chartData.segments) && chartData.segments.length) applySegmentsConfig(chartData.segments);
   else resetSegments();

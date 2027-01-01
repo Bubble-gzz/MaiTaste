@@ -41,12 +41,34 @@ function animateSeekTo(target, duration = 220) {
   noteJumpAnim = requestAnimationFrame(step);
 }
 function isMarkMode() { return handMode && showSequenceMarks; }
+function setFloatVisible(el, visible) {
+  if (!el) return;
+  const isVisible = el.dataset.floatVisible === "1";
+  if (visible) {
+    if (isVisible) return;
+    el.dataset.floatVisible = "1";
+    el.classList.remove("leaving");
+    void el.offsetWidth;
+    el.classList.add("visible");
+  } else {
+    if (!isVisible) return;
+    el.dataset.floatVisible = "0";
+    el.classList.remove("visible");
+    el.classList.remove("leaving");
+    void el.offsetWidth;
+    el.classList.add("leaving");
+  }
+}
 function updateMergeButton() {
-  const btn = $("mergeSelected");
-  if (!btn) return;
+  const box = $("mergeSelected");
+  if (!box) return;
   const n = selectedParts.size;
-  btn.style.display = n > 0 && !isMarkMode() ? "block" : "none";
-  btn.textContent = `合并 ${n} 个 note（回车）`;
+  const show = n > 0 && !isMarkMode();
+  setFloatVisible(box, show);
+  const text = $("mergeBubble");
+  if (text) text.textContent = `已选中 ${n} 个 note`;
+  const header = $("segmentHeader");
+  setFloatVisible(header, !show && !!chartData);
 }
 function clearSelection() {
   if (!selectedParts.size) { updateMergeButton(); return; }
@@ -292,7 +314,10 @@ async function init() {
   $("reloadChart").addEventListener("click", reloadChartFromProject);
   $("exportReviewed").addEventListener("click", exportReviewed);
   $("errorClose").addEventListener("click", () => $("errorDialog").close());
-  $("mergeSelected").addEventListener("click", openMergeDialog);
+  $("mergeBubble").addEventListener("click", openMergeDialog);
+  $("mergeSaveBtn").addEventListener("click", openMergeDialog);
+  $("mergeClear").addEventListener("click", clearSelection);
+  $("mergeTag").addEventListener("contextmenu", e => { e.preventDefault(); openMergeDialog(); });
   $("mergeTagInput").addEventListener("keydown", e => {
     if (e.isComposing) return;
     if (e.key !== "Enter" && e.code !== "Enter") return;
